@@ -1412,8 +1412,10 @@ video{max-width:100%;height:auto;}
       const DRIFT_CENTS = 4.3;
       let modAmt = 0.35;
       let modRate = 0.35;
-      let smoothAmt = 0.55;
-      let chordSmoothAmt = 0.50;
+      const DRONE_SMOOTH_START = 0.55;
+      const CHORD_SMOOTH_START = 0.50;
+      let smoothAmt = DRONE_SMOOTH_START;
+      let chordSmoothAmt = CHORD_SMOOTH_START;
       let droneResQ = 0.6;
       let chordResQ = 0.7;
       let texMode = 'off';
@@ -1549,8 +1551,12 @@ video{max-width:100%;height:auto;}
       let chordSmoothDip = null;
       let chordHpf = null;
       let chordLpf = null;
+      let smoothShelf = null;
+      let chordSmoothShelf = null;
       let dronePresenceNode = null;
       let chordPresenceNode = null;
+      let droneCharTrim = null;
+      let chordCharTrim = null;
       let droneEqNodes = [];
       let chordEqNodes = [];
       let shaperNode = null;
@@ -1598,13 +1604,62 @@ video{max-width:100%;height:auto;}
       let shaperTimer = null;
       let warmth = 0;
 
+      // Presence and Smooth work from the upper mids up, where pads still have sound after the Tone
+      // filter. At Presence 0 and the starting Smooth, the shelves and the trim do nothing.
+      const PRESENCE_UP_HZ = 900;
+      const PRESENCE_DOWN_HZ = 450;
+      const SMOOTH_HZ = 450;
+      // Brighter is also louder, by an amount that depends on the sound. These are the measured dB
+      // gained at the brightest corner and lost at the darkest one, taken back out by the trim.
+      const LEVELLING = {
+        warm: [3.4, 2.8], gentle: [1.2, 2.4], velvet: [1.6, 2.4], choir: [3, 3.7], organ: [1.6, 2.7], strings: [10, 7.1],
+        aah: [7, 6.4], ooh: [5, 3.4], pipe: [7, 3.1], analog: [9.5, 3.8], glass: [6, 5.4],
+      };
+      function characterSettings(voice, presence, smooth, start) {
+        const u = smooth > start ? (smooth - start) / (1 - start) : (smooth - start) / start; // -1 raw, 0 start, 1 smoothest
+        const p = presence / 18;
+        const [gained, lost] = LEVELLING[voice] || LEVELLING.warm;
+        const [up, raw] = [Math.max(0, p), Math.max(0, -u)];
+        const brighter = (up + raw) / 2 + 0.4 * up * raw; // together they add more than each alone
+        const darker = Math.min(1, 0.65 * (Math.max(0, -p) + Math.max(0, u)));
+        return {
+          dip: -smooth * 18,
+          shelf: u > 0 ? -16 * u : -7 * u,
+          presence,
+          presenceHz: presence < 0 ? PRESENCE_DOWN_HZ : PRESENCE_UP_HZ,
+          trim: Math.pow(10, (lost * darker - gained * brighter) / 20),
+        };
+      }
+      const droneCharacter = () => characterSettings(droneVoice, dronePresence, smoothAmt, DRONE_SMOOTH_START);
+      const chordCharacter = () => characterSettings(chordVoice, chordPresence, chordSmoothAmt, CHORD_SMOOTH_START);
+
+      // Move the sound to the current Presence and Smooth. `tau` is the glide time constant in seconds.
+      function glideCharacter(tau) {
+        if (!ctx) return;
+        [
+          [droneCharacter(), smoothDip, smoothShelf, dronePresenceNode, droneCharTrim],
+          [chordCharacter(), chordSmoothDip, chordSmoothShelf, chordPresenceNode, chordCharTrim],
+        ].forEach(([c, dip, shelf, presence, trim]) => {
+          dip.gain.setTargetAtTime(c.dip, ctx.currentTime, tau);
+          shelf.gain.setTargetAtTime(c.shelf, ctx.currentTime, tau);
+          presence.gain.setTargetAtTime(c.presence, ctx.currentTime, tau);
+          presence.frequency.setTargetAtTime(c.presenceHz, ctx.currentTime, tau);
+          trim.gain.setTargetAtTime(c.trim, ctx.currentTime, tau);
+        });
+      }
+
+      const smoothToWarmth = (smooth) => 0.08 + (1 - smooth) * 0.2;
+      const WARMTH_REF = 0.1; // a typical signal level, where every warmth curve gives the same volume
       function createSaturationCurve(amount = 0.25) {
         const k = amount * 18;
+        const k0 = smoothToWarmth(DRONE_SMOOTH_START) * 18;
+        const gainAt = (x, kk) => (1 + kk) / (1 + kk * x);
+        const level = gainAt(WARMTH_REF, k0) / gainAt(WARMTH_REF, k); // drone and chords share this stage
         const n = 512;
         const curve = new Float32Array(n);
         for (let i = 0; i < n; i++) {
           const x = (i * 2) / n - 1;
-          curve[i] = ((1 + k) * x) / (1 + k * Math.abs(x));
+          curve[i] = (level * (1 + k) * x) / (1 + k * Math.abs(x));
         }
         return curve;
       }
@@ -1762,15 +1817,15 @@ video{max-width:100%;height:auto;}
         chordLpf.frequency.value = chordToneFreq;
         chordLpf.Q.value = chordResQ;
 
-        // Presence shelf filters (3.2 kHz brightness/air)
+        // Presence shelf filters (brightness)
         dronePresenceNode = ctx.createBiquadFilter();
         dronePresenceNode.type = 'highshelf';
-        dronePresenceNode.frequency.value = 1800;
+        dronePresenceNode.frequency.value = droneCharacter().presenceHz;
         dronePresenceNode.gain.value = dronePresence;
 
         chordPresenceNode = ctx.createBiquadFilter();
         chordPresenceNode.type = 'highshelf';
-        chordPresenceNode.frequency.value = 1800;
+        chordPresenceNode.frequency.value = chordCharacter().presenceHz;
         chordPresenceNode.gain.value = chordPresence;
 
         // 5-band Graphic EQ nodes for Drone & Chords separately
@@ -1791,7 +1846,7 @@ video{max-width:100%;height:auto;}
           return f;
         });
 
-        // Routing chain: Drone -> HPF -> LPF1 -> LPF2 -> Presence -> 5-Band EQ -> Shaper
+        // Routing chain: Drone -> HPF -> LPF1 -> LPF2 -> Smooth -> Presence -> 5-Band EQ -> Shaper
         droneBus.connect(hpfNode);
         hpfNode.connect(lpf1);
         lpf1.connect(lpf2);
@@ -1802,12 +1857,20 @@ video{max-width:100%;height:auto;}
         smoothDip.gain.value = -smoothAmt * 18; // Deep, wide de-harsh softening
 
         lpf2.connect(smoothDip);
-        smoothDip.connect(dronePresenceNode);
-        let dLast = dronePresenceNode;
+        smoothShelf = ctx.createBiquadFilter();
+        smoothShelf.type = 'highshelf';
+        smoothShelf.frequency.value = SMOOTH_HZ;
+        smoothShelf.gain.value = droneCharacter().shelf;
+        droneCharTrim = ctx.createGain();
+        droneCharTrim.gain.value = droneCharacter().trim;
+        smoothDip.connect(smoothShelf);
+        smoothShelf.connect(dronePresenceNode);
+        dronePresenceNode.connect(droneCharTrim);
+        let dLast = droneCharTrim;
         droneEqNodes.forEach((n) => { dLast.connect(n); dLast = n; });
         dLast.connect(shaperNode);
 
-        // Routing chain: Chords -> HPF -> LPF -> Presence -> 5-Band EQ -> Shaper
+        // Routing chain: Chords -> HPF -> LPF -> Smooth -> Presence -> 5-Band EQ -> Shaper
         chordBus.connect(chordHpf);
         chordHpf.connect(chordLpf);
         chordSmoothDip = ctx.createBiquadFilter();
@@ -1817,8 +1880,16 @@ video{max-width:100%;height:auto;}
         chordSmoothDip.gain.value = -chordSmoothAmt * 18;
 
         chordLpf.connect(chordSmoothDip);
-        chordSmoothDip.connect(chordPresenceNode);
-        let cLast = chordPresenceNode;
+        chordSmoothShelf = ctx.createBiquadFilter();
+        chordSmoothShelf.type = 'highshelf';
+        chordSmoothShelf.frequency.value = SMOOTH_HZ;
+        chordSmoothShelf.gain.value = chordCharacter().shelf;
+        chordCharTrim = ctx.createGain();
+        chordCharTrim.gain.value = chordCharacter().trim;
+        chordSmoothDip.connect(chordSmoothShelf);
+        chordSmoothShelf.connect(chordPresenceNode);
+        chordPresenceNode.connect(chordCharTrim);
+        let cLast = chordCharTrim;
         chordEqNodes.forEach((n) => { cLast.connect(n); cLast = n; });
         cLast.connect(shaperNode);
 
@@ -2951,7 +3022,7 @@ video{max-width:100%;height:auto;}
         clearInterval(shaperTimer);
         if (!shaperNode) return;
         const from = warmth;
-        const to = 0.08 + (1 - smoothAmt) * 0.2;
+        const to = smoothToWarmth(smoothAmt);
         const set = (v) => {
           warmth = v;
           shaperNode.curve = createSaturationCurve(v);
@@ -2983,10 +3054,7 @@ video{max-width:100%;height:auto;}
         to(lpf2.frequency, toneFreq * 1.12);
         to(chordLpf.frequency, chordToneFreq);
         to(chordLpf.Q, chordResQ);
-        to(dronePresenceNode.gain, dronePresence);
-        to(chordPresenceNode.gain, chordPresence);
-        to(smoothDip.gain, -smoothAmt * 18);
-        to(chordSmoothDip.gain, -chordSmoothAmt * 18);
+        glideCharacter(Math.max(0.05, sec / 4));
         droneEqNodes.forEach((n, i) => to(n.gain, droneEqGains[i]));
         chordEqNodes.forEach((n, i) => to(n.gain, chordEqGains[i]));
         to(masterHighCut.frequency, highCutFreq);
@@ -3284,6 +3352,7 @@ video{max-width:100%;height:auto;}
 
       droneVoiceSelect.addEventListener('change', () => {
         droneVoice = droneVoiceSelect.value;
+        glideCharacter(0.3);
         saveState();
         prepareSounds();
         if (dronePlaying) triggerDrone();
@@ -3432,6 +3501,7 @@ video{max-width:100%;height:auto;}
 
       chordVoiceSelect.addEventListener('change', () => {
         chordVoice = chordVoiceSelect.value;
+        glideCharacter(0.3);
         saveState();
         prepareSounds();
         refreshChord();
@@ -3547,15 +3617,13 @@ video{max-width:100%;height:auto;}
       bindGenericXy(droneCharPad, (nx, ny) => {
         dronePresence = Math.round((-18 + nx * 36) * 2) / 2;
         smoothAmt = ny;
-        if (dronePresenceNode && ctx) dronePresenceNode.gain.setTargetAtTime(dronePresence, ctx.currentTime, 0.04);
-        if (smoothDip && ctx) smoothDip.gain.setTargetAtTime(-smoothAmt * 18, ctx.currentTime, 0.04);
+        glideCharacter(0.04);
         glideWarmth(0);
       });
       bindGenericXy(chordCharPad, (nx, ny) => {
         chordPresence = Math.round((-18 + nx * 36) * 2) / 2;
         chordSmoothAmt = ny;
-        if (chordPresenceNode && ctx) chordPresenceNode.gain.setTargetAtTime(chordPresence, ctx.currentTime, 0.04);
-        if (chordSmoothDip && ctx) chordSmoothDip.gain.setTargetAtTime(-chordSmoothAmt * 18, ctx.currentTime, 0.04);
+        glideCharacter(0.04);
       });
 
       function bindXyPad(padEl, isDrone) {
