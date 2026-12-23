@@ -1,38 +1,27 @@
 // Checks that the app opens and plays with no internet, and that updates still arrive.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const http = require('node:http');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { chromium } = require('playwright');
-
-const ROOT = path.join(__dirname, '..');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const { ROOT, HOME, answer } = require('./site');
 
 let browser;
 test.before(async () => { browser = await chromium.launch(); });
 test.after(() => browser.close());
 
-// Serves the app from a subfolder, as GitHub Pages does. `site.mode` simulates bad connections.
+// Serves the app at its real address. `site.mode` simulates bad connections.
 async function serve(t) {
-  const site = { mode: 'normal', edit: (html) => html };
-  const server = http.createServer((req, res) => {
-    if (site.mode === 'hang') return;
-    if (site.mode === 'down') return res.writeHead(503).end('down');
-    if (site.mode === 'portal') return res.writeHead(200, { 'content-type': 'text/html' }).end('<title>Venue Wi-Fi</title>');
-    let name = req.url.replace('/ProAmbient/', '').split('?')[0] || 'index.html';
-    const file = path.join(ROOT, name);
-    if (!fs.existsSync(file)) return res.writeHead(404).end();
-    let body = fs.readFileSync(file);
-    if (name === 'index.html') body = site.edit(body.toString());
-    res.writeHead(200, { 'content-type': TYPES[path.extname(name)] }).end(body);
-  });
-  await new Promise((r) => server.listen(0, r));
-  t.after(() => { server.closeAllConnections(); server.close(); });
-  site.url = `http://localhost:${server.address().port}/ProAmbient/`;
+  const site = { url: HOME, mode: 'normal', edit: (html) => html };
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   t.after(() => context.close());
+  await context.route(/^https?:/, (route) => {
+    if (site.mode === 'hang') return;
+    if (site.mode === 'cut') return route.abort('internetdisconnected');
+    if (site.mode === 'down') return route.fulfill({ status: 503, body: 'down' });
+    if (site.mode === 'portal') return route.fulfill({ contentType: 'text/html', body: '<title>Venue Wi-Fi</title>' });
+    return answer(route, HOME, site.edit);
+  });
   site.context = context;
   site.page = await context.newPage();
   site.requests = [];
@@ -82,7 +71,7 @@ test('after one visit it opens and plays with no internet', async (t) => {
   const site = await serve(t);
   await firstVisit(site);
   await site.page.close();
-  site.mode = 'down';
+  site.mode = 'cut';
   await site.context.setOffline(true);
 
   for (const address of ['', 'index.html']) {
@@ -94,6 +83,7 @@ test('after one visit it opens and plays with no internet', async (t) => {
     });
     await page.goto(site.url + address);
     await looksRight(page);
+    assert.ok(!await page.locator('#copyNote').isVisible());
     await page.click('#fadeToggleBtn');
     await page.waitForFunction(() => window.contexts[0]?.state === 'running' && window.contexts[0].currentTime > 0.2);
     await page.close();

@@ -1,11 +1,9 @@
 // Checks the notes that really sound against the chord names on the pads.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
-const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
+const { HOME, answer } = require('./site');
 
-const PAGE = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
 const KEYS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const NATURAL = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const pc = (name) => (NATURAL[name[0]] + (name.match(/#/g) || []).length - (name.slice(1).match(/b/g) || []).length + 12) % 12;
@@ -18,10 +16,7 @@ async function open(t, saved = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   t.after(() => context.close());
   const page = await context.newPage();
-  await page.route(/^https?:/, (r) => r.fulfill({
-    contentType: 'text/javascript',
-    body: r.request().url().includes('tailwind') ? 'window.tailwind = {};' : '',
-  }));
+  await context.route(/^https?:/, (r) => answer(r));
   await page.addInitScript((state) => {
     localStorage.setItem('pro_live_pad_v1', JSON.stringify(state));
     // Keep every oscillator, its note, and whether it was told to stop.
@@ -50,7 +45,7 @@ async function open(t, saved = {}) {
     };
     window.padNames = () => [...document.querySelectorAll('#padGrid button span:last-child')].map((s) => s.textContent);
   }, { chordVoice: 'gentle', droneVoice: 'gentle', ...saved });
-  await page.goto(PAGE);
+  await page.goto(HOME);
   return page;
 }
 

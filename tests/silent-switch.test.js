@@ -3,11 +3,9 @@
 // Only a real iPhone can confirm that sound comes out.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
-const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
+const { HOME, answer } = require('./site');
 
-const PAGE = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
 const IPHONE = (v) => `Mozilla/5.0 (iPhone; CPU iPhone OS ${v}_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/${v}.0 Mobile/15E148 Safari/604.1`;
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
 
@@ -23,11 +21,7 @@ async function open(t, { userAgent, audioSession }) {
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
-  // The styling and icon scripts are not needed here.
-  await page.route(/^https?:/, (r) => r.fulfill({
-    contentType: 'text/javascript',
-    body: r.request().url().includes('tailwind') ? 'window.tailwind = {};' : '',
-  }));
+  await context.route(/^https?:/, (r) => answer(r));
   await page.addInitScript((hasSession) => {
     const session = { type: 'auto' };
     Object.defineProperty(navigator, 'audioSession', { configurable: true, value: session });
@@ -52,7 +46,7 @@ async function open(t, { userAgent, audioSession }) {
       return play.call(this);
     };
   }, audioSession);
-  await page.goto(PAGE);
+  await page.goto(HOME);
   await page.addStyleTag({ content: '.hidden { display: none !important }' });
   return page;
 }
