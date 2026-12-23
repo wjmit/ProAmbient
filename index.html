@@ -563,7 +563,7 @@ video{max-width:100%;height:auto;}
           <i data-lucide="waves" class="w-5 h-5"></i>
         </div>
         <div>
-          <h1 class="text-sm sm:text-base font-semibold tracking-tight leading-tight text-white">Pro Live Pad <span id="appVersion" class="ml-1 font-mono text-[10px] font-medium text-zinc-400">v1.3</span></h1>
+          <h1 class="text-sm sm:text-base font-semibold tracking-tight leading-tight text-white">Pro Live Pad <span id="appVersion" class="ml-1 font-mono text-[10px] font-medium text-zinc-400">v1.3.1</span></h1>
           <div class="flex items-center gap-1.5 text-[11px] text-zinc-400">
             <span id="statusDot" class="relative w-2 h-2 rounded-full bg-zinc-600 inline-block"></span>
             <span id="statusText">Standby</span>
@@ -883,8 +883,17 @@ video{max-width:100%;height:auto;}
         <section class="rounded-2xl bg-surface-900 border border-zinc-800/90 p-4 space-y-3.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-xs uppercase tracking-wider font-medium text-zinc-400">Diatonic Chord Pads</span>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <select id="voicingSelect" class="bg-surface-950 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-200 cursor-pointer">
+            <button id="holdToggleBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 cursor-pointer">Hold: On</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div class="space-y-1">
+              <label for="chordVoiceSelectPads" class="text-[10px] uppercase tracking-wider font-medium text-zinc-500">Chord Sound</label>
+              <select id="chordVoiceSelectPads" class="w-full bg-surface-950 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs font-medium text-zinc-200 focus:outline-none focus:border-emerald-500/60 cursor-pointer"></select>
+            </div>
+            <div class="space-y-1">
+              <label for="voicingSelect" class="text-[10px] uppercase tracking-wider font-medium text-zinc-500">Chord Type</label>
+              <select id="voicingSelect" class="w-full bg-surface-950 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs font-medium text-zinc-200 focus:outline-none focus:border-emerald-500/60 cursor-pointer">
                 <option value="lush9">Lush 9ths / sus</option>
                 <option value="worship" selected>Ambient / Worship</option>
                 <option value="lofi7">Lo-Fi 7ths</option>
@@ -894,7 +903,6 @@ video{max-width:100%;height:auto;}
                 <option value="power">Power & Octave</option>
                 <option value="triads">Simple Triads</option>
               </select>
-              <button id="holdToggleBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 cursor-pointer">Hold: On</button>
             </div>
           </div>
 
@@ -1260,6 +1268,9 @@ video{max-width:100%;height:auto;}
 
 
       const chordVoiceSelect = document.getElementById('chordVoiceSelect');
+      // The Chords tab shows the same Chord Sound menu, so it takes its list from the first one.
+      const chordVoiceSelectPads = document.getElementById('chordVoiceSelectPads');
+      chordVoiceSelectPads.innerHTML = chordVoiceSelect.innerHTML;
       const droneEqGrid = document.getElementById('droneEqGrid');
       const resetDroneEqBtn = document.getElementById('resetDroneEqBtn');
       const chordEqGrid = document.getElementById('chordEqGrid');
@@ -1395,11 +1406,15 @@ video{max-width:100%;height:auto;}
 
       scaleSelect.value = scale;
       fadeOutSelect.value = String(fadeOutSec);
+      function showChordVoice() {
+        chordVoiceSelect.value = chordVoice;
+        chordVoiceSelectPads.value = chordVoice;
+      }
       function formatDb(v) {
         return `${v > 0 ? '+' : ''}${Number(v).toFixed(1).replace(/\.0$/, '')} dB`;
       }
       droneVoiceSelect.value = droneVoice;
-      chordVoiceSelect.value = chordVoice;
+      showChordVoice();
       renderOctaveButtons();
       chordVolSlider.value = String(chordVol);
       chordVolVal.textContent = `${Math.round(chordVol * 100)}%`;
@@ -2773,10 +2788,13 @@ video{max-width:100%;height:auto;}
         });
       }
 
-      chordVoiceSelect.addEventListener('change', () => {
-        chordVoice = chordVoiceSelect.value;
-        saveState();
-        refreshChord();
+      [chordVoiceSelect, chordVoiceSelectPads].forEach((select) => {
+        select.addEventListener('change', () => {
+          chordVoice = select.value;
+          showChordVoice();
+          saveState();
+          refreshChord();
+        });
       });
 
       resetDroneEqBtn.addEventListener('click', () => {
