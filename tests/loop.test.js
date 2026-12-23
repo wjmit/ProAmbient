@@ -37,6 +37,7 @@ async function open(t, { saved, width = 390 } = {}) {
     window.tap = (id) => $(id).click();
     window.text = (id) => $(id).textContent.trim().replace(/\s+/g, ' ');
     window.pad = (i) => document.querySelectorAll('.pad-btn')[i].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    window.pick = (i) => document.querySelectorAll('#loopPads button')[i].click();
     window.steps = () => [...document.querySelectorAll('.loop-step')].map((s) => s.textContent.trim().replace(/\s+/g, ' '));
     // When each chord began to rise, leaving out the drift oscillators and repeats within one chord.
     window.chordTimes = () => window.starts.filter((s) => s.hz > 30).map((s) => s.at).filter((at, i, all) => !i || at - all[i - 1] > 0.05);
@@ -50,29 +51,26 @@ const withLoop = (chordLoop, loopBpm, more = {}) => ({ saved: { chordLoop, loopB
 const waitForChords = (page, n) => page.waitForFunction((k) => window.chordTimes().length >= k, n, { polling: 20 });
 const close = (a, b, by, why) => assert.ok(Math.abs(a - b) <= by, `${why}: ${a} should be within ${by} of ${b}`);
 
-test('tapping pads fills the loop, a new chord copies the last length, and eight is the most', async (t) => {
+test('tapping the choices fills the loop, a new chord copies the last length, and eight is the most', async (t) => {
   const page = await open(t);
   const seen = await page.evaluate(() => {
     const out = {};
     out.barAtFirst = document.getElementById('loopBar').classList.contains('hidden');
     tap('tabLoopBtn');
-    tap('addChordsBtn');
-    pad(0);
+    pick(0);
     tap('stepLongerBtn'); tap('stepLongerBtn');
-    pad(4);
+    pick(4);
     out.two = steps().slice(0, 3);
-    pad(4);
+    pick(4);
     out.sameTwice = steps()[2];
-    for (let i = 0; i < 9; i++) pad(5);
+    for (let i = 0; i < 9; i++) pick(5);
     out.count = saved().chordLoop.length;
-    out.adding = text('addChordsBtn');
     return out;
   });
   assert.equal(seen.barAtFirst, true);
   assert.deepEqual(seen.two, ['1 C2 6 beats', '2 Gsus 6 beats', '3Empty']);
   assert.equal(seen.sameTwice, '3 Gsus 6 beats');
   assert.equal(seen.count, 8);
-  assert.equal(seen.adding, 'Add Chords: Off');
 });
 
 test('a chord can be made 1 to 16 beats, moved and removed', async (t) => {
@@ -97,10 +95,10 @@ test('a chord can be made 1 to 16 beats, moved and removed', async (t) => {
   assert.deepEqual(seen.left, ['1 C2 4 beats', '2 Am7 1 beat', '3Empty']);
 });
 
-test('leaving the Loop tab stops adding, so pads play normally again', async (t) => {
+test('the main chord pads only play, and never add to the loop', async (t) => {
   const page = await open(t);
   const count = await page.evaluate(() => {
-    tap('tabLoopBtn'); tap('addChordsBtn'); pad(0); tap('tabMixBtn'); pad(3);
+    tap('tabLoopBtn'); pick(0); pad(3); tap('tabMixBtn'); pad(1);
     return saved().chordLoop.length;
   });
   assert.equal(count, 1);
@@ -350,6 +348,7 @@ test('with a finger, hold then drag moves a chord, and a quick swipe does not', 
   };
   await swipe(4, 0, 20);
   assert.equal(await order(page), '01234');
+  await page.waitForTimeout(600); // while a page still glides from a swipe, the browser keeps the next touch for scrolling
   await swipe(4, 0, 350);
   assert.equal(await order(page), '40123');
 });
