@@ -74,6 +74,25 @@ test('all notes sit exactly on equal temperament at A4 = 440 Hz', async (t) => {
   });
 });
 
+test('pitch drift stays within about 3 cents at the default modulation', async (t) => {
+  const page = await open(t);
+  const cents = await page.evaluate(async () => {
+    const connect = AudioNode.prototype.connect;
+    let drift;
+    AudioNode.prototype.connect = function (to, ...rest) {
+      if (to instanceof AudioParam && window.oscs.some((o) => o.detune === to)) drift = this;
+      return connect.call(this, to, ...rest);
+    };
+    document.getElementById('fadeToggleBtn').click();
+    const initial = drift.gain.value * 2; // two modulation oscillators add together
+    const slider = document.getElementById('modSlider');
+    slider.dispatchEvent(new Event('input'));
+    await new Promise((r) => setTimeout(r, 1000));
+    return { initial, afterSlider: drift.gain.value * 2 };
+  });
+  for (const c of Object.values(cents)) assert.ok(c > 2.5 && c < 3.5, `drifts by ${c.toFixed(1)} cents`);
+});
+
 test('slash chords play the chord and bass note they name', async (t) => {
   const page = await open(t);
   const play = (voicing, i) => page.evaluate(([v, n]) => {

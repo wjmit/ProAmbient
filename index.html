@@ -900,6 +900,8 @@
       let droneRelease = 2.5;
       let chordAttack = 0.55;
       let chordRelease = 1.6;
+      // Pitch drift per modulation oscillator at 100%. Two add together: about 3 cents at the default 35%.
+      const DRIFT_CENTS = 4.3;
       let modAmt = 0.35;
       let modRate = 0.35;
       let smoothAmt = 0.55;
@@ -1326,7 +1328,7 @@
         driftLfo2.type = 'triangle';
         driftLfo2.frequency.value = modRate * 1.13;
         driftGain = ctx.createGain();
-        driftGain.gain.value = modAmt * 14;
+        driftGain.gain.value = modAmt * DRIFT_CENTS;
         driftLfo.connect(driftGain);
         driftLfo2.connect(driftGain);
         driftLfo.start();
@@ -2082,7 +2084,7 @@
         modAmt = parseFloat(modSlider.value);
         modVal.textContent = `${Math.round(modAmt * 100)}%`;
         if (driftGain && filterLfoGain && ctx) {
-          driftGain.gain.setTargetAtTime(modAmt * 14, ctx.currentTime, 0.08);
+          driftGain.gain.setTargetAtTime(modAmt * DRIFT_CENTS, ctx.currentTime, 0.08);
           filterLfoGain.gain.setTargetAtTime(modAmt * 340, ctx.currentTime, 0.08);
         }
         saveState();
