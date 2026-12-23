@@ -80,3 +80,16 @@ for (const width of [320, 390, 755]) {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   });
 }
+
+test('loading a song shows its chord sound in both menus', async (t) => {
+  const page = await open(t);
+  await page.selectOption('#chordVoiceSelectPads', 'organ');
+  await page.evaluate(() => {
+    document.getElementById('songTitleInput').value = 'Organ Song';
+    document.getElementById('addSongBtn').click();
+  });
+  await page.selectOption('#chordVoiceSelectPads', 'choir');
+  await page.click('#tabStageBtn');
+  await page.getByText('Organ Song', { exact: true }).last().click();
+  assert.deepEqual(await values(page), ['organ', 'organ']);
+});

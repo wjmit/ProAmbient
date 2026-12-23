@@ -287,7 +287,9 @@ video{max-width:100%;height:auto;}
 .mb-4{margin-bottom:1rem;}
 .mb-6{margin-bottom:1.5rem;}
 .ml-1{margin-left:0.25rem;}
+.mt-1\.5{margin-top:0.375rem;}
 .mt-2{margin-top:0.5rem;}
+.mt-2\.5{margin-top:0.625rem;}
 .mt-3{margin-top:0.75rem;}
 .mt-3\.5{margin-top:0.875rem;}
 .block{display:block;}
@@ -368,6 +370,7 @@ video{max-width:100%;height:auto;}
 .space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse));}
 .overflow-hidden{overflow:hidden;}
 .overflow-x-hidden{overflow-x:hidden;}
+.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .whitespace-nowrap{white-space:nowrap;}
 .text-balance{text-wrap:balance;}
 .rounded-2xl{border-radius:1rem;}
@@ -432,9 +435,11 @@ video{max-width:100%;height:auto;}
 .py-7{padding-top:1.75rem;padding-bottom:1.75rem;}
 .pb-2{padding-bottom:0.5rem;}
 .pt-2{padding-top:0.5rem;}
+.pt-2\.5{padding-top:0.625rem;}
 .pt-4{padding-top:1rem;}
 .text-left{text-align:left;}
 .text-center{text-align:center;}
+.text-right{text-align:right;}
 .font-mono{font-family:"JetBrains Mono", ui-monospace, SFMono-Regular, monospace;}
 .text-2xl{font-size:1.5rem;line-height:2rem;}
 .text-\[10px\]{font-size:10px;}
@@ -505,6 +510,7 @@ video{max-width:100%;height:auto;}
     // Icons from Lucide 0.460.0 (https://lucide.dev). ISC License, Copyright (c) Lucide Contributors 2022.
     // Portions Copyright (c) Cole Bemis 2013-2022 as part of Feather (MIT).
     window.lucide = { icons: {
+      'chevron-left': [["path",{"d":"m15 18-6-6 6-6"}]],
       'chevron-right': [["path",{"d":"m9 18 6-6-6-6"}]],
       'lock': [["rect",{"width":"18","height":"11","x":"3","y":"11","rx":"2","ry":"2"}],["path",{"d":"M7 11V7a5 5 0 0 1 10 0v4"}]],
       'music-2': [["circle",{"cx":"8","cy":"18","r":"4"}],["path",{"d":"M12 18V2l7 4"}]],
@@ -563,7 +569,7 @@ video{max-width:100%;height:auto;}
           <i data-lucide="waves" class="w-5 h-5"></i>
         </div>
         <div>
-          <h1 class="text-sm sm:text-base font-semibold tracking-tight leading-tight text-white">Pro Live Pad <span id="appVersion" class="ml-1 font-mono text-[10px] font-medium text-zinc-400">v1.3.1</span></h1>
+          <h1 class="text-sm sm:text-base font-semibold tracking-tight leading-tight text-white">Pro Live Pad <span id="appVersion" class="ml-1 font-mono text-[10px] font-medium text-zinc-400">v1.4.1</span></h1>
           <div class="flex items-center gap-1.5 text-[11px] text-zinc-400">
             <span id="statusDot" class="relative w-2 h-2 rounded-full bg-zinc-600 inline-block"></span>
             <span id="statusText">Standby</span>
@@ -583,7 +589,7 @@ video{max-width:100%;height:auto;}
       </div>
     </header>
 
-    <!-- Overall Volume, Fade Out and Stop All: pinned to the top while the page scrolls -->
+    <!-- Overall Volume, Fade Out, Stop All and the song bar: pinned to the top while the page scrolls -->
     <section class="sticky top-0 z-30 -mx-3.5 sm:-mx-6 px-3.5 sm:px-6 py-2.5 bg-surface-950 border-b border-zinc-800">
       <div class="flex items-center justify-between text-xs font-semibold mb-2">
         <label for="overallVolSlider" class="text-white">Overall Volume</label>
@@ -602,6 +608,31 @@ video{max-width:100%;height:auto;}
           <i data-lucide="square" class="w-3.5 h-3.5"></i>
           <span>Stop All</span>
         </button>
+      </div>
+      <div id="songBar" class="mt-2.5">
+        <p id="currentSongLabel" class="truncate text-center text-[11px] font-medium text-zinc-400"></p>
+        <div class="flex gap-2 mt-1.5">
+          <button id="prevSongBtn" type="button" class="flex-1 min-w-0 flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 transition-colors cursor-pointer">
+            <span class="shrink-0 flex items-center gap-1.5">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              <span id="prevSongKey" class="font-mono text-xs font-bold"></span>
+            </span>
+            <span class="min-w-0 text-right">
+              <span class="block text-[10px] font-medium text-zinc-400">Back</span>
+              <span id="prevSongLabel" class="block truncate text-xs font-semibold"></span>
+            </span>
+          </button>
+          <button id="nextSongBtn" type="button" class="flex-1 min-w-0 flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 transition-colors cursor-pointer">
+            <span class="min-w-0 text-left">
+              <span class="block text-[10px] font-medium text-zinc-400">Next</span>
+              <span id="nextSongLabel" class="block truncate text-xs font-semibold"></span>
+            </span>
+            <span class="shrink-0 flex items-center gap-1.5">
+              <span id="nextSongKey" class="font-mono text-xs font-bold"></span>
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </span>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -863,18 +894,25 @@ video{max-width:100%;height:auto;}
         <section class="rounded-2xl bg-surface-900 border border-zinc-800/90 p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs uppercase tracking-wider font-medium text-zinc-400">Setlist</span>
-            <button id="nextSongBtn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 cursor-pointer">
-              <span>Next Song</span>
-              <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
-            </button>
+            <label class="flex items-center gap-2 text-[11px] text-zinc-400">
+              <span>Crossfade</span>
+              <select id="crossfadeSelect" class="bg-surface-950 border border-zinc-800 rounded-lg px-2 py-1.5 text-xs font-medium text-zinc-200 cursor-pointer">
+                <option value="2">2 s</option>
+                <option value="4" selected>4 s</option>
+                <option value="8">8 s</option>
+                <option value="12">12 s</option>
+              </select>
+            </label>
           </div>
 
+          <p class="text-[11px] text-zinc-400">Tap a song to load its settings.</p>
           <div id="setlistItems" class="space-y-1.5"></div>
 
           <div class="flex gap-2 pt-2 border-t border-zinc-800/80">
-            <input id="songTitleInput" type="text" placeholder="Save current key & tone as song name..." class="flex-1 bg-surface-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500/60" />
+            <input id="songTitleInput" type="text" placeholder="Name this sound to add a song" class="flex-1 min-w-0 bg-surface-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500/60" />
             <button id="addSongBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-surface-850 hover:bg-surface-800 border border-zinc-700 text-zinc-200 cursor-pointer">Save</button>
           </div>
+          <p class="text-[11px] text-zinc-500">Each song saves its key, sounds, levels and chord setup.</p>
         </section>
       </main>
 
@@ -1265,6 +1303,14 @@ video{max-width:100%;height:auto;}
       const songTitleInput = document.getElementById('songTitleInput');
       const addSongBtn = document.getElementById('addSongBtn');
       const nextSongBtn = document.getElementById('nextSongBtn');
+      const songBar = document.getElementById('songBar');
+      const prevSongBtn = document.getElementById('prevSongBtn');
+      const prevSongLabel = document.getElementById('prevSongLabel');
+      const prevSongKey = document.getElementById('prevSongKey');
+      const currentSongLabel = document.getElementById('currentSongLabel');
+      const nextSongLabel = document.getElementById('nextSongLabel');
+      const nextSongKey = document.getElementById('nextSongKey');
+      const crossfadeSelect = document.getElementById('crossfadeSelect');
 
 
       const chordVoiceSelect = document.getElementById('chordVoiceSelect');
@@ -1338,6 +1384,9 @@ video{max-width:100%;height:auto;}
 
       let activePadIdx = -1;
       let activeSongIdx = -1;
+      let crossfadeSec = 4;
+      let crossfadeTimer = null; // set while one song changes into the next
+      let stoppedTexture = 'off'; // the texture Stop All switched off, still part of the loaded song
       let customBuffers = {}; // key: rootIdx -> AudioBuffer
 
       let setlist = [
@@ -1356,6 +1405,7 @@ video{max-width:100%;height:auto;}
         if (typeof saved.lowCutFreq === 'number') lowCutFreq = Math.max(20, Math.min(800, saved.lowCutFreq));
         if (typeof saved.highCutFreq === 'number') highCutFreq = Math.max(HC_MIN, Math.min(HC_MAX, saved.highCutFreq));
         if ([5, 10, 20, 30].includes(saved.fadeOutSec)) fadeOutSec = saved.fadeOutSec;
+        if ([2, 4, 8, 12].includes(saved.crossfadeSec)) crossfadeSec = saved.crossfadeSec;
         if (typeof saved.fadeTime === 'number') fadeTime = saved.fadeTime;
         if (typeof saved.droneAttack === 'number') droneAttack = saved.droneAttack;
         if (typeof saved.droneRelease === 'number') droneRelease = saved.droneRelease;
@@ -1406,6 +1456,7 @@ video{max-width:100%;height:auto;}
 
       scaleSelect.value = scale;
       fadeOutSelect.value = String(fadeOutSec);
+      crossfadeSelect.value = String(crossfadeSec);
       function showChordVoice() {
         chordVoiceSelect.value = chordVoice;
         chordVoiceSelectPads.value = chordVoice;
@@ -1436,7 +1487,7 @@ video{max-width:100%;height:auto;}
       function saveState() {
         try {
           localStorage.setItem('pro_live_pad_v1', JSON.stringify({
-            setlist, rootIdx, scale, toneFreq, lowCutFreq, highCutFreq, fadeOutSec,
+            setlist, rootIdx, scale, toneFreq, lowCutFreq, highCutFreq, fadeOutSec, crossfadeSec,
             droneAttack, droneRelease, chordAttack, chordRelease,
             droneVoice, chordVoice, droneOctave, chordOctave, chordVol, chordToneFreq,
             modAmt, modRate, smoothAmt, chordSmoothAmt, droneResQ, chordResQ, dronePresence, chordPresence, droneEqGains, chordEqGains,
@@ -1492,6 +1543,8 @@ video{max-width:100%;height:auto;}
 
       let activeDroneVoices = [];
       let activeChordVoices = [];
+      let leavingVoices = []; // the last song's notes during a crossfade
+      let leavingTexture = null;
       let activeLoopSource = null;
       let activeLoopGain = null;
       let texSource = null;
@@ -1507,6 +1560,8 @@ video{max-width:100%;height:auto;}
         return curved * mult;
       }
       let scopeRaf = null;
+      let shaperTimer = null;
+      let warmth = 0;
 
       function createSaturationCurve(amount = 0.25) {
         const k = amount * 18;
@@ -1637,7 +1692,7 @@ video{max-width:100%;height:auto;}
 
         // Subtle warm saturation
         shaperNode = ctx.createWaveShaper();
-        shaperNode.curve = createSaturationCurve(0.08 + (1 - smoothAmt) * 0.2);
+        glideWarmth(0);
         shaperNode.oversample = '2x';
 
         // Stereo Hall Reverb
@@ -1833,8 +1888,18 @@ video{max-width:100%;height:auto;}
         ],
       };
 
+      // Fade that keeps the loudness even while two songs overlap.
+      function crossfadeRamp(param, from, to, start, sec) {
+        param.setValueAtTime(from, start);
+        for (let i = 1; i <= 32; i++) {
+          const angle = (i / 32) * (Math.PI / 2);
+          const v = to > from ? from + (to - from) * Math.sin(angle) : to + (from - to) * Math.cos(angle);
+          param.linearRampToValueAtTime(v, start + (sec * i) / 32);
+        }
+      }
+
       // Rich wide stereo unison voice (selectable character)
-      function spawnStereoVoice(midi, targetBus, level, atkSec, includeShimmer = true, presetKey = 'warm', targetShimmerBus = null) {
+      function spawnStereoVoice(midi, targetBus, level, atkSec, includeShimmer = true, presetKey = 'warm', targetShimmerBus = null, crossfade = false) {
         const audio = ensureAudio();
         if (!audio) return [];
         const now = audio.currentTime;
@@ -1845,8 +1910,11 @@ video{max-width:100%;height:auto;}
 
         const created = [];
         const vg = audio.createGain();
-        vg.gain.setValueAtTime(0.0001, now);
-        vg.gain.exponentialRampToValueAtTime(Math.max(0.001, level), now + atkSec);
+        if (crossfade) crossfadeRamp(vg.gain, 0, level, now, atkSec);
+        else {
+          vg.gain.setValueAtTime(0.0001, now);
+          vg.gain.exponentialRampToValueAtTime(Math.max(0.001, level), now + atkSec);
+        }
         vg.connect(targetBus);
 
         const oscList = [];
@@ -1880,8 +1948,11 @@ video{max-width:100%;height:auto;}
         const activeShimBus = targetShimmerBus || shimmerBus;
         if (includeShimmer && midi <= 68 && activeShimBus) {
           const shimG = audio.createGain();
-          shimG.gain.setValueAtTime(0.0001, now);
-          shimG.gain.exponentialRampToValueAtTime(Math.max(0.001, level * 0.45), now + atkSec * 1.4);
+          if (crossfade) crossfadeRamp(shimG.gain, 0, level * 0.45, now, atkSec);
+          else {
+            shimG.gain.setValueAtTime(0.0001, now);
+            shimG.gain.exponentialRampToValueAtTime(Math.max(0.001, level * 0.45), now + atkSec * 1.4);
+          }
           shimG.connect(activeShimBus);
 
           const sOsc = audio.createOscillator();
@@ -1896,15 +1967,18 @@ video{max-width:100%;height:auto;}
         return created;
       }
 
-      function fadeOutVoices(voiceGroups, relSec) {
+      function fadeOutVoices(voiceGroups, relSec, crossfade = false) {
         if (!ctx || !voiceGroups.length) return;
         const now = ctx.currentTime;
         const r = Math.max(0.15, relSec);
         voiceGroups.forEach((group) => {
           try {
             group.vg.gain.cancelScheduledValues(now);
-            group.vg.gain.setValueAtTime(Math.max(0.0001, group.vg.gain.value), now);
-            group.vg.gain.exponentialRampToValueAtTime(0.0001, now + r);
+            if (crossfade) crossfadeRamp(group.vg.gain, group.vg.gain.value, 0, now, r);
+            else {
+              group.vg.gain.setValueAtTime(Math.max(0.0001, group.vg.gain.value), now);
+              group.vg.gain.exponentialRampToValueAtTime(0.0001, now + r);
+            }
             group.oscList.forEach((o) => o.stop(now + r + 0.1));
           } catch (e) {}
         });
@@ -1924,9 +1998,21 @@ video{max-width:100%;height:auto;}
         activeLoopGain = null;
       }
 
-      function triggerDrone() {
+      // With crossfade seconds, the notes playing now fade into the new ones over that time.
+      function triggerDrone(crossfade = 0) {
         const audio = ensureAudio();
         if (!audio) return;
+        const attack = crossfade || Math.max(0.05, droneAttack);
+
+        if (crossfade) {
+          const leaving = activeDroneVoices;
+          if (activeLoopGain) leaving.push({ oscList: [activeLoopSource], vg: activeLoopGain });
+          activeLoopSource = null;
+          activeLoopGain = null;
+          activeDroneVoices = [];
+          fadeOutVoices(leaving, crossfade, true);
+          leavingVoices.push(...leaving);
+        }
 
         // Crossfade out previous key using Drone Release
         fadeOutVoices(activeDroneVoices, droneRelease);
@@ -1939,8 +2025,11 @@ video{max-width:100%;height:auto;}
           src.buffer = customBuffers[rootIdx];
           src.loop = true;
           const g = audio.createGain();
-          g.gain.setValueAtTime(0.0001, audio.currentTime);
-          g.gain.exponentialRampToValueAtTime(0.95, audio.currentTime + Math.max(0.05, droneAttack));
+          if (crossfade) crossfadeRamp(g.gain, 0, 0.95, audio.currentTime, attack);
+          else {
+            g.gain.setValueAtTime(0.0001, audio.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.95, audio.currentTime + attack);
+          }
           src.connect(g);
           g.connect(droneBus);
           src.start();
@@ -1960,7 +2049,7 @@ video{max-width:100%;height:auto;}
         if (!midis.length) return;
         const norm = 1 / Math.sqrt(midis.length);
         midis.forEach((n) => {
-          const group = spawnStereoVoice(n.m, droneBus, n.g * norm, Math.max(0.05, droneAttack), n.shim, droneVoice, shimmerBus);
+          const group = spawnStereoVoice(n.m, droneBus, n.g * norm, attack, n.shim, droneVoice, shimmerBus, !!crossfade);
           activeDroneVoices.push(...group);
         });
         updateStatusUI();
@@ -2178,6 +2267,34 @@ video{max-width:100%;height:auto;}
         texSource.start();
       }
 
+      // Move from the texture that was playing to the one now chosen.
+      function crossfadeTexture(from, sec) {
+        const level = texSliderToGain(texVol, texMode);
+        if (texGain && from === texMode) {
+          texGain.gain.setTargetAtTime(level, ctx.currentTime, sec / 4);
+          return;
+        }
+        if (texSource) {
+          stopLeavingTexture();
+          const end = ctx.currentTime + sec;
+          texGain.gain.setTargetAtTime(0, ctx.currentTime, sec / 5);
+          texSource.stop(end);
+          if (texLfo) texLfo.stop(end);
+          leavingTexture = texSource;
+          texSource = texLfo = texLfoGain = texGain = null;
+        }
+        startTexture(texMode);
+        if (texGain) {
+          texGain.gain.setValueAtTime(0, ctx.currentTime);
+          texGain.gain.setTargetAtTime(level, ctx.currentTime, sec / 4);
+        }
+      }
+
+      function stopLeavingTexture() {
+        if (leavingTexture) leavingTexture.stop();
+        leavingTexture = null;
+      }
+
       // ==================== INDEPENDENT FADE / STOP ====================
       // Stop All mutes the output but the reverb keeps ringing behind it. Clear it before
       // sound starts again, so the last song is not heard under the next one.
@@ -2292,8 +2409,12 @@ video{max-width:100%;height:auto;}
         }
         fadeOutVoices(activeDroneVoices, 0.2);
         fadeOutVoices(activeChordVoices, 0.2);
+        fadeOutVoices(leavingVoices, 0.2);
+        endCrossfade();
         stopCustomLoop(0.2);
         stopTexture();
+        stopLeavingTexture();
+        if (texMode !== 'off') stoppedTexture = texMode;
         texMode = 'off';
         textureSelect.value = 'off';
         activeDroneVoices = [];
@@ -2366,6 +2487,7 @@ video{max-width:100%;height:auto;}
 
       function updateStatusUI() {
         updateFadeOutButton();
+        updateSongBar();
         liveKeyBadge.textContent = NOTE_NAMES[rootIdx];
         const hasLoop = !!customBuffers[rootIdx];
         liveModeLabel.textContent = `${scale === 'major' ? 'Major' : 'Minor'} • ${hasLoop ? 'Custom Loop' : 'Stereo Pad'}`;
@@ -2439,30 +2561,200 @@ video{max-width:100%;height:auto;}
         });
       }
 
+      // ==================== SETLIST ====================
+      // A song keeps title, rootIdx, scale and toneFreq, as it always has, plus every other sound
+      // setting in `sound`. Songs saved before v1.4 have no `sound` and leave those settings alone.
+      function currentSound() {
+        return {
+          masterVol, chordVol, droneVoice, chordVoice, voicing, layers: { ...layers }, droneOctave, chordOctave,
+          droneAttack, droneRelease, chordAttack, chordRelease, chordToneFreq, droneResQ, chordResQ,
+          dronePresence, chordPresence, smoothAmt, chordSmoothAmt,
+          droneEqGains: [...droneEqGains], chordEqGains: [...chordEqGains],
+          lowCutFreq, highCutFreq, shimmerAmt, reverbMix, modAmt, modRate, texMode, texVol,
+        };
+      }
+
+      function applySound(sound) {
+        ({
+          masterVol, chordVol, droneVoice, chordVoice, voicing, layers, droneOctave, chordOctave,
+          droneAttack, droneRelease, chordAttack, chordRelease, chordToneFreq, droneResQ, chordResQ,
+          dronePresence, chordPresence, smoothAmt, chordSmoothAmt, droneEqGains, chordEqGains,
+          lowCutFreq, highCutFreq, shimmerAmt, reverbMix, modAmt, modRate, texMode, texVol,
+        } = { ...currentSound(), ...JSON.parse(JSON.stringify(sound)) });
+      }
+
+      function songChanged(song) {
+        if (!song.sound) return true;
+        const now = currentSound();
+        if (texMode === 'off') now.texMode = stoppedTexture; // Stop All is not a change to the song
+        return song.rootIdx !== rootIdx || song.scale !== scale || song.toneFreq !== toneFreq
+          || Object.keys(now).some((k) => JSON.stringify(now[k]) !== JSON.stringify(song.sound[k]));
+      }
+
+      function saveIntoSong(song) {
+        Object.assign(song, { rootIdx, scale, toneFreq, sound: currentSound() });
+        if (texMode === 'off') song.sound.texMode = stoppedTexture;
+        saveState();
+        renderSetlist();
+      }
+
+      // Show the current settings on every control.
+      function syncControls() {
+        const percent = (slider, label, v) => {
+          slider.value = String(v);
+          label.textContent = `${Math.round(v * 100)}%`;
+        };
+        percent(masterVolSlider, masterVolVal, masterVol);
+        percent(chordVolSlider, chordVolVal, chordVol);
+        percent(shimmerSlider, shimmerVal, shimmerAmt);
+        percent(reverbSlider, reverbVal, reverbMix);
+        percent(modSlider, modVal, modAmt);
+        percent(texVolSlider, texVolVal, texVol);
+        lowCutSlider.value = String(lowCutFreq);
+        lowCutVal.textContent = `${lowCutFreq} Hz`;
+        highCutSlider.value = String(freqToHcSlider(highCutFreq));
+        highCutVal.textContent = formatHz(highCutFreq);
+        modRateSlider.value = String(modRate);
+        modRateVal.textContent = `${modRate.toFixed(2)} Hz`;
+        scaleSelect.value = scale;
+        droneVoiceSelect.value = droneVoice;
+        showChordVoice();
+        voicingSelect.value = voicing;
+        textureSelect.value = texMode;
+        renderOctaveButtons();
+        renderLayers();
+        renderEqGrid(droneEqGrid, droneEqGains, droneEqNodes, true);
+        renderEqGrid(chordEqGrid, chordEqGains, chordEqNodes, false);
+        syncXyUI();
+      }
+
+      function renderLayers() {
+        layerBtns.forEach((btn) => {
+          btn.className = layers[btn.dataset.layer]
+            ? 'layer-btn py-2 rounded-lg text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 cursor-pointer'
+            : 'layer-btn py-2 rounded-lg text-[11px] font-medium bg-surface-950 text-zinc-400 border border-zinc-800 cursor-pointer';
+        });
+      }
+
+      // The warmth curve changes loudness too, so move it in small steps while a song is sounding.
+      function glideWarmth(sec) {
+        clearInterval(shaperTimer);
+        if (!shaperNode) return;
+        const from = warmth;
+        const to = 0.08 + (1 - smoothAmt) * 0.2;
+        const set = (v) => {
+          warmth = v;
+          shaperNode.curve = createSaturationCurve(v);
+        };
+        if (!sec || from === to) {
+          set(to);
+          return;
+        }
+        const start = ctx.currentTime;
+        shaperTimer = setInterval(() => {
+          const p = Math.min(1, (ctx.currentTime - start) / sec);
+          set(from + (to - from) * p);
+          if (p === 1) clearInterval(shaperTimer);
+        }, 50);
+      }
+
+      // Move the sound itself to the current settings over `sec` seconds.
+      function glideSound(sec) {
+        if (!ctx) return;
+        const to = (param, v) => param.setTargetAtTime(v, ctx.currentTime, Math.max(0.05, sec / 4));
+        to(droneBus.gain, masterVol);
+        to(shimmerBus.gain, masterVol * shimmerAmt * 1.45);
+        to(chordBus.gain, chordVol);
+        to(chordShimmerBus.gain, chordVol * shimmerAmt * 1.45);
+        to(hpfNode.frequency, lowCutFreq);
+        to(chordHpf.frequency, lowCutFreq);
+        to(lpf1.frequency, toneFreq);
+        to(lpf1.Q, droneResQ);
+        to(lpf2.frequency, toneFreq * 1.12);
+        to(chordLpf.frequency, chordToneFreq);
+        to(chordLpf.Q, chordResQ);
+        to(dronePresenceNode.gain, dronePresence);
+        to(chordPresenceNode.gain, chordPresence);
+        to(smoothDip.gain, -smoothAmt * 18);
+        to(chordSmoothDip.gain, -chordSmoothAmt * 18);
+        droneEqNodes.forEach((n, i) => to(n.gain, droneEqGains[i]));
+        chordEqNodes.forEach((n, i) => to(n.gain, chordEqGains[i]));
+        to(masterHighCut.frequency, highCutFreq);
+        to(dryGain.gain, Math.max(0.08, 1 - reverbMix * 0.88));
+        to(wetGain.gain, reverbMix * 2.8);
+        to(driftGain.gain, modAmt * DRIFT_CENTS);
+        to(filterLfoGain.gain, modAmt * 340);
+        to(driftLfo.frequency, modRate * 0.618);
+        to(driftLfo2.frequency, modRate * 1.13);
+        to(filterLfo.frequency, modRate * 0.37);
+        to(filterLfo2.frequency, modRate * 0.89);
+        glideWarmth(sec);
+      }
+
+      function songKey(song) {
+        return NOTE_NAMES[song.rootIdx] + (song.scale === 'minor' ? 'm' : '');
+      }
+
+      function songSummary(song) {
+        const mode = song.scale === 'major' ? 'Major' : 'Minor';
+        if (!song.sound) return `${mode} • Key and tone only`;
+        const name = (select, value) => ([...select.options].find((o) => o.value === value) || { text: '' }).text;
+        return `${mode} • ${name(droneVoiceSelect, song.sound.droneVoice)} • ${name(voicingSelect, song.sound.voicing)}`;
+      }
+
+      // Both wrap around. With no song loaded, Back goes to the last song and Next to the first.
+      const songIdxBefore = () => (activeSongIdx > 0 ? activeSongIdx : setlist.length) - 1;
+      const songIdxAfter = () => (activeSongIdx + 1) % setlist.length;
+
+      function updateSongBar() {
+        songBar.classList.toggle('hidden', !setlist.length);
+        if (!setlist.length) return;
+        const song = setlist[activeSongIdx];
+        const prev = setlist[songIdxBefore()];
+        const next = setlist[songIdxAfter()];
+        const state = !isPlaying ? 'Stopped •' : crossfadeTimer ? 'Changing to' : 'Playing';
+        currentSongLabel.textContent = song ? `${state} ${song.title}` : 'No song loaded';
+        prevSongLabel.textContent = prev.title;
+        prevSongKey.textContent = songKey(prev);
+        nextSongLabel.textContent = next.title;
+        nextSongKey.textContent = songKey(next);
+      }
+
+      let shownAsChanged = false;
+
       function renderSetlist() {
         setlistItemsEl.innerHTML = '';
+        shownAsChanged = !!setlist[activeSongIdx] && songChanged(setlist[activeSongIdx]);
         setlist.forEach((song, idx) => {
           const row = document.createElement('div');
           const active = idx === activeSongIdx;
-          row.className = `flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border transition-colors ${
+          row.className = `px-3 py-2.5 rounded-xl border transition-colors ${
             active
               ? 'bg-emerald-500/15 border-emerald-500/40'
               : 'bg-surface-950 hover:bg-surface-850 border-zinc-800'
           }`;
           row.innerHTML = `
-            <button type="button" class="flex-1 text-left flex items-center gap-3 cursor-pointer song-load">
-              <span class="w-8 h-8 rounded-lg font-mono text-xs font-bold flex items-center justify-center ${
-                active ? 'bg-emerald-500 text-zinc-950' : 'bg-surface-850 text-zinc-300 border border-zinc-800'
-              }">${NOTE_NAMES[song.rootIdx]}</span>
-              <div>
-                <div class="text-xs font-semibold ${active ? 'text-white' : 'text-zinc-200'}">${song.title}</div>
-                <div class="text-[10px] font-mono text-zinc-500">${song.scale === 'major' ? 'Major' : 'Minor'} • ${formatHz(song.toneFreq)}</div>
-              </div>
-            </button>
-            <button type="button" class="p-1.5 text-zinc-600 hover:text-red-400 cursor-pointer song-del" aria-label="Remove song">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            </button>
+            <div class="flex items-center justify-between gap-2">
+              <button type="button" class="flex-1 min-w-0 text-left flex items-center gap-3 cursor-pointer song-load">
+                <span class="shrink-0 w-8 h-8 rounded-lg font-mono text-xs font-bold flex items-center justify-center ${
+                  active ? 'bg-emerald-500 text-zinc-950' : 'bg-surface-850 text-zinc-300 border border-zinc-800'
+                }">${NOTE_NAMES[song.rootIdx]}</span>
+                <span class="min-w-0">
+                  <span class="song-title block truncate text-xs font-semibold ${active ? 'text-white' : 'text-zinc-200'}"></span>
+                  <span class="block truncate text-[10px] font-mono ${active ? 'text-zinc-400' : 'text-zinc-500'}">${songSummary(song)}</span>
+                </span>
+              </button>
+              <button type="button" class="shrink-0 p-1.5 text-zinc-600 hover:text-red-400 cursor-pointer song-del" aria-label="Remove song">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            ${active && shownAsChanged ? `
+            <div class="flex items-center justify-between gap-2 mt-2.5 pt-2.5 border-t border-emerald-500/40">
+              <span class="text-[11px] text-amber-300">${song.sound ? 'Changed since you saved it' : 'Only key and tone are saved'}</span>
+              <button type="button" class="shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 cursor-pointer song-save">Save Settings</button>
+            </div>` : ''}
           `;
+          row.querySelector('.song-title').textContent = song.title;
           row.querySelector('.song-load').addEventListener('click', () => loadSong(idx));
           row.querySelector('.song-del').addEventListener('click', () => {
             setlist.splice(idx, 1);
@@ -2471,33 +2763,68 @@ video{max-width:100%;height:auto;}
             saveState();
             renderSetlist();
           });
+          if (active && shownAsChanged) row.querySelector('.song-save').addEventListener('click', () => saveIntoSong(song));
           setlistItemsEl.appendChild(row);
         });
+        updateSongBar();
         if (window.lucide) lucide.createIcons();
+      }
+
+      // After any control is used, show or hide "Save Settings" on the loaded song.
+      ['input', 'change', 'click', 'pointerup'].forEach((type) => document.addEventListener(type, () => {
+        const song = setlist[activeSongIdx];
+        if (song && songChanged(song) !== shownAsChanged) renderSetlist();
+      }));
+
+      function endCrossfade() {
+        clearTimeout(crossfadeTimer);
+        crossfadeTimer = null;
+        leavingVoices = [];
       }
 
       function loadSong(idx) {
         const song = setlist[idx];
         if (!song) return;
-        endFadeOut(0, 1);
+        if (fadeOutRun) {
+          // Bringing the level back would also bring back the old song, so once it is mostly gone, stop it.
+          if (fadeOutLevel((ctx.currentTime - fadeOutRun.start) / fadeOutRun.seconds) < 0.5) hardStop();
+          else endFadeOut(0, crossfadeSec);
+        }
+        const sec = isPlaying ? crossfadeSec : 0;
+        const textureBefore = texMode;
         activeSongIdx = idx;
         rootIdx = song.rootIdx;
         scale = song.scale;
         toneFreq = song.toneFreq;
-        scaleSelect.value = scale;
-    
-        if (lpf1 && lpf2 && ctx) {
-          lpf1.frequency.setTargetAtTime(toneFreq, ctx.currentTime, 0.2);
-          lpf2.frequency.setTargetAtTime(toneFreq * 1.12, ctx.currentTime, 0.2);
-        }
+        stoppedTexture = 'off';
+        if (song.sound) applySound(song.sound);
 
-        syncXyUI();
+        if (sec) {
+          fadeOutVoices(activeChordVoices, sec, true);
+          leavingVoices.push(...activeChordVoices);
+          activeChordVoices = [];
+          activePadIdx = -1;
+          dronePlaying = true;
+          glideSound(sec);
+          triggerDrone(sec);
+          clearTimeout(crossfadeTimer);
+          crossfadeTimer = setTimeout(() => {
+            endCrossfade();
+            updateSongBar();
+          }, sec * 1000);
+        } else {
+          glideSound(0);
+          toggleFade();
+        }
+        if (song.sound && (texMode !== 'off' || texSource)) crossfadeTexture(textureBefore, Math.max(0.3, sec));
+
+        saveState();
+        syncControls();
         renderKeys();
         renderPads();
         renderSetlist();
-        if (dronePlaying) triggerDrone();
-        else toggleFade();
-        refreshChord();
+        updateFadeButton();
+        updateStatusUI();
       }
 
       // ==================== EVENTS ====================
@@ -2630,6 +2957,7 @@ video{max-width:100%;height:auto;}
 
       textureSelect.addEventListener('change', () => {
         texMode = textureSelect.value;
+        stoppedTexture = 'off';
         startTexture(texMode);
         updateFadeOutButton();
       });
@@ -2691,9 +3019,7 @@ video{max-width:100%;height:auto;}
         btn.addEventListener('click', () => {
           const l = btn.dataset.layer;
           layers[l] = !layers[l];
-          btn.className = layers[l]
-            ? 'layer-btn py-2 rounded-lg text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 cursor-pointer'
-            : 'layer-btn py-2 rounded-lg text-[11px] font-medium bg-surface-950 text-zinc-400 border border-zinc-800 cursor-pointer';
+          renderLayers();
           if (dronePlaying) triggerDrone();
         });
       });
@@ -2732,17 +3058,20 @@ video{max-width:100%;height:auto;}
 
       addSongBtn.addEventListener('click', () => {
         const title = (songTitleInput.value || '').trim() || `Song in ${NOTE_NAMES[rootIdx]}`;
-        setlist.push({ title, rootIdx, scale, toneFreq });
+        const song = { title };
+        setlist.push(song);
         songTitleInput.value = '';
         activeSongIdx = setlist.length - 1;
-        saveState();
-        renderSetlist();
+        stoppedTexture = 'off';
+        saveIntoSong(song);
       });
 
-      nextSongBtn.addEventListener('click', () => {
-        if (!setlist.length) return;
-        const nextIdx = (activeSongIdx + 1) % setlist.length;
-        loadSong(nextIdx);
+      prevSongBtn.addEventListener('click', () => loadSong(songIdxBefore()));
+      nextSongBtn.addEventListener('click', () => loadSong(songIdxAfter()));
+
+      crossfadeSelect.addEventListener('change', () => {
+        crossfadeSec = parseInt(crossfadeSelect.value, 10);
+        saveState();
       });
 
       window.addEventListener('resize', resizeScope);
@@ -2909,7 +3238,7 @@ video{max-width:100%;height:auto;}
         smoothAmt = ny;
         if (dronePresenceNode && ctx) dronePresenceNode.gain.setTargetAtTime(dronePresence, ctx.currentTime, 0.04);
         if (smoothDip && ctx) smoothDip.gain.setTargetAtTime(-smoothAmt * 18, ctx.currentTime, 0.04);
-        if (shaperNode) shaperNode.curve = createSaturationCurve(0.08 + (1 - smoothAmt) * 0.2);
+        glideWarmth(0);
       });
       bindGenericXy(chordCharPad, (nx, ny) => {
         chordPresence = Math.round((-18 + nx * 36) * 2) / 2;
