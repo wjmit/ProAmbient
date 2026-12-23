@@ -48,6 +48,8 @@ for (const sound of SOUNDS) {
   test(`${sound}: a held C is in tune, steady and does not clip`, async (t) => {
     const page = await open(t, { droneVoice: sound, chordVoice: sound }, { offlineAudio: true });
     const heard = await page.evaluate(async () => {
+      masterVolSlider.value = '0.75'; // loud enough to show clipping
+      masterVolSlider.dispatchEvent(new Event('input'));
       document.getElementById('fadeToggleBtn').click();
       while (window.playing.size < 3) await new Promise((r) => setTimeout(r, 20));
       const out = await window.offline.startRendering();

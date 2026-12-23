@@ -72,7 +72,7 @@ test('overall fader opens at 100% and scales drone, chords and textures together
   await page.evaluate(() => window.set('overallVolSlider', '0.25', 'input'));
   await page.waitForTimeout(1200);
   near(await level(page), full - 12, 2.5, 'at 25%');
-  assert.deepEqual(await page.evaluate(() => [window.text('overallVolVal'), window.text('masterVolVal'), window.text('chordVolVal')]), ['25%', '75%', '80%']);
+  assert.deepEqual(await page.evaluate(() => [window.text('overallVolVal'), window.text('masterVolVal'), window.text('chordVolVal')]), ['25%', '25%', '40%']);
   await page.evaluate(() => window.set('overallVolSlider', '0', 'input'));
   await page.waitForTimeout(1500);
   assert.ok(await level(page) < -70, 'silent at 0%');
@@ -117,6 +117,7 @@ test('Stop All or loading a song during a fade ends the fade', async (t) => {
     // Load the same song before and during the fade, so the two levels can be compared.
     const loadSong = () => page.evaluate(() => document.querySelector('.song-load').click());
     await loadSong();
+    await tap(page, 'fadeToggleBtn');
     await page.waitForTimeout(5000);
     const full = await level(page);
     await tap(page, 'fadeOutBtn');

@@ -196,6 +196,7 @@ test('the song bar names the previous, current and next songs with their keys, a
   await page.click('#tabChordsBtn');
   await page.click('#stageLockBtn');
   await page.click('#nextSongBtn');
+  await page.click('#fadeToggleBtn');
   assert.equal(await bar(), `Back D Third | Playing G ${one} | Cm Next ${two}`);
   await page.click('#nextSongBtn');
   assert.equal(await bar(), `Back G ${one} | Changing Cm ${two} | D Next Third`);
@@ -215,10 +216,67 @@ test('the song bar names the previous, current and next songs with their keys, a
   assert.equal(await page.locator('#songBar').isVisible(), false);
 });
 
+test('choosing a song never starts sound that was not started', async (t) => {
+  const songs = [{ ...OLD[0], sound: { texMode: 'vinyl', texVol: 0.8 } }, OLD[1]];
+  const page = await open(t, { saved: { setlist: songs, crossfadeSec: 2 } });
+  const state = () => page.evaluate(() => [window.text('currentSongState'), window.text('liveKeyBadge'), window.text('fadeBtnLabel')]);
+  const running = () => page.evaluate(() => window.oscs.filter((o) => o.endAt === Infinity && o.born > 0.2).length);
+  const quiet = async (what) => {
+    await page.waitForTimeout(600);
+    assert.ok(await page.evaluate(() => !window.meter || window.level() < -70), what);
+  };
+  await page.click('#nextSongBtn');
+  assert.deepEqual(await state(), ['Stopped', 'G', 'Drone In']);
+  assert.equal(await page.evaluate(() => document.getElementById('textureSelect').value), 'vinyl');
+  await quiet('Next');
+  await page.click('#prevSongBtn');
+  assert.deepEqual(await state(), ['Stopped', 'C', 'Drone In']);
+  await page.evaluate(() => window.load(0));
+  assert.deepEqual(await state(), ['Stopped', 'G', 'Drone In']);
+  await quiet('Back and the list');
+
+  // Starting the drone plays the loaded song, and then Next carries on playing.
+  await page.click('#fadeToggleBtn');
+  assert.deepEqual(await state(), ['Playing', 'G', 'Drone Out']);
+  await page.waitForTimeout(1500);
+  assert.ok(await page.evaluate(() => window.level()) > -60);
+  await page.click('#nextSongBtn');
+  assert.deepEqual(await state(), ['Changing', 'C', 'Drone Out']);
+
+  // Stopped again: still silent.
+  await page.click('#stopAllBtn');
+  await page.waitForTimeout(800);
+  await page.click('#nextSongBtn');
+  assert.deepEqual(await state(), ['Stopped', 'G', 'Drone In']);
+  await quiet('after Stop All');
+
+  // With only a chord held, the chord fades and the drone stays off.
+  await page.evaluate(() => window.tap('chordFadeBtn'));
+  await page.waitForTimeout(300);
+  await page.click('#nextSongBtn');
+  assert.deepEqual(await state(), ['Stopped', 'C', 'Drone In']);
+  assert.equal(await running(), 0);
+});
+
+test('a song\'s texture waits for the drone, then plays', async (t) => {
+  const songs = [{ ...OLD[0], sound: { texMode: 'vinyl', texVol: 1, masterVol: 0 } }];
+  const page = await open(t, { saved: { setlist: songs } });
+  await page.click('#nextSongBtn');
+  await page.click('#fadeToggleBtn');
+  await page.waitForTimeout(2000);
+  assert.ok(await page.evaluate(() => window.level()) > -60, 'texture is heard with the drone volume at 0');
+});
+
+test('drone volume starts at 25% and chords at 40%, but a saved chord volume is kept', async (t) => {
+  const vols = (page) => page.evaluate(() => ['masterVolVal', 'masterVolSlider', 'chordVolVal', 'chordVolSlider'].map((id) => window.text(id) || document.getElementById(id).value));
+  assert.deepEqual(await vols(await open(t)), ['25%', '0.25', '40%', '0.4']);
+  assert.deepEqual(await vols(await open(t, { saved: { chordVol: 0.8 } })), ['25%', '0.25', '80%', '0.8']);
+});
+
 test('the crossfade overlaps both songs with no dip, fades a held chord, and ends on time', async (t) => {
   const sound = { droneVoice: 'organ', chordVoice: 'gentle', modAmt: 0, droneAttack: 0.05 };
   const page = await open(t, { saved: { setlist: OLD.map((s) => ({ ...s, toneFreq: 1500, sound })), crossfadeSec: 4 } });
-  await page.evaluate(() => window.load(0));
+  await page.evaluate(() => { window.load(0); window.tap('fadeToggleBtn'); });
   await page.waitForTimeout(3500);
   const steady = await page.evaluate(() => window.level());
   await page.evaluate(() => window.tap('chordFadeBtn'));
@@ -244,6 +302,7 @@ test('Stop All during a crossfade silences the old song too', async (t) => {
   const left = await page.evaluate(() => {
     window.set('textureSelect', 'rain');
     window.load(0);
+    window.tap('fadeToggleBtn');
     window.load(1);
     window.tap('stopAllBtn');
     const now = window.meter.context.currentTime;
