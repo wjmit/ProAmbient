@@ -133,3 +133,28 @@ test('rain and ocean recordings are credited on the Mix tab', async (t) => {
   await page.evaluate(() => document.getElementById('tabMixBtn').click());
   for (const text of ['alex36917', 'Luftrum', 'CC BY 4.0']) assert.ok(await page.getByText(text, { exact: true }).isVisible());
 });
+
+test('songs recall and crossfade between the new sounds', async (t) => {
+  const page = await open(t);
+  await page.evaluate(() => {
+    fadeToggleBtn.click();
+    window.pick('droneVoiceSelect', 'strings');
+    window.pick('textureSelect', 'tex-rain');
+  });
+  await playing(page, 4); // three notes and the rain
+  await page.evaluate(() => { document.querySelectorAll('.song-load')[0].click(); });
+  await playing(page, 4);
+  await page.evaluate(() => { songTitleInput.value = 'Strings'; addSongBtn.click(); });
+  await page.evaluate(() => { window.pick('droneVoiceSelect', 'glass'); window.pick('textureSelect', 'off'); });
+  await playing(page, 3);
+  await page.evaluate(() => { songTitleInput.value = 'Glass'; addSongBtn.click(); });
+  const load = (title) => page.evaluate((name) => [...document.querySelectorAll('.song-load')].find((b) => b.textContent.includes(name)).click(), title);
+  await load('Strings');
+  await playing(page, 4);
+  assert.deepEqual(await page.evaluate(() => [droneVoiceSelect.value, textureSelect.value]), ['strings', 'tex-rain']);
+  await load('Glass');
+  await playing(page, 3);
+  assert.deepEqual(await page.evaluate(() => [droneVoiceSelect.value, textureSelect.value]), ['glass', 'off']);
+  await page.evaluate(() => stopAllBtn.click());
+  await playing(page, 0);
+});
