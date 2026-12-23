@@ -96,7 +96,7 @@ test('older iPhone: silent track stops in the background and returns after', asy
 test('first touch on a chord pad makes sound once the finger lifts', async (t) => {
   for (const [userAgent, audioSession] of [[IPHONE(18), true], [IPHONE(15), false]]) {
     const page = await open(t, { userAgent, audioSession });
-    await page.tap('#tabChordsBtn');
+    await page.tap('#tabEqBtn');
     // Clear the activation left by the tab tap, so the pad is the first real gesture.
     await page.evaluate(() => {
       const r = AudioContext.prototype.resume;

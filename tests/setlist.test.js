@@ -187,13 +187,13 @@ test('stopping a song does not count as changing its texture', async (t) => {
   assert.deepEqual(r, { dirty: false, tex: 'rain' });
 });
 
-test('the song bar names the previous, current and next songs with their keys, and works while locked and from the Chords tab', async (t) => {
+test('the song bar names the previous, current and next songs with their keys, and works while locked and from any tab', async (t) => {
   const songs = [...OLD, { title: 'Third', rootIdx: 2, scale: 'major', toneFreq: 1000 }];
   const page = await open(t, { saved: { setlist: songs, crossfadeSec: 2 } });
   const bar = () => page.evaluate(() => ['prevSongBtn', 'currentSong', 'nextSongBtn'].map(window.text).join(' | '));
   const [one, two] = ['Old One', 'Old <b>Two</b>'];
   assert.equal(await bar(), `Back D Third | Stopped C No song | G Next ${one}`);
-  await page.click('#tabChordsBtn');
+  await page.click('#tabEqBtn');
   await page.click('#stageLockBtn');
   await page.click('#nextSongBtn');
   await page.click('#fadeToggleBtn');

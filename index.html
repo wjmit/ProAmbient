@@ -120,6 +120,51 @@
       cursor: pointer;
     }
 
+    /* Page and deck layout. Phones: three boxes in a row, the controls below. From 640 px: four equal boxes. */
+    .page { max-width: 768px; }
+    .decks { display: grid; gap: 18px; }
+    .deck { min-width: 0; }
+    .deck + .deck { border-top: 1px solid #27272a; padding-top: 16px; }
+    .deck-top { display: grid; grid-template-columns: minmax(0, 1fr) 108px; gap: 12px 8px; align-items: end; margin-bottom: 12px; }
+    .deck-fader { grid-column: 1 / -1; min-width: 0; }
+    .deck-fader input.live-fader { display: block; margin-top: 12px; }
+    .deck-boxes { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .box { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .box-controls { grid-column: 1 / -1; }
+    .box-head { display: flex; flex-direction: column; font-size: 10px; line-height: 15px; white-space: nowrap; }
+    .box .xy-pad { flex: 1; min-height: 104px; }
+    .control-box { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+    .control-stack { display: flex; flex-direction: column; gap: 8px; }
+    .control-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .control-name { flex: 0 0 46px; font-size: 11px; font-weight: 600; color: #a1a1aa; }
+    .eq-pair { display: grid; gap: 16px; }
+    .eq-slot { position: relative; width: 30px; height: 150px; }
+    input[type='range'].eq-fader { position: absolute; left: 50%; top: 50%; width: 140px; margin: 0; transform: translate(-50%, -50%) rotate(-90deg); }
+
+    @media (max-width: 360px) {
+      .box-head span + span { font-size: 8.5px; letter-spacing: -0.04em; }
+    }
+
+    @media (min-width: 640px) {
+      .deck-top { grid-template-columns: minmax(0, 1fr) 168px 108px; gap: 12px; }
+      .deck-fader { grid-column: auto; padding-bottom: 12px; }
+      .deck-boxes { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 1fr 1fr; }
+      .box-controls { grid-column: auto; }
+      .box-head { flex-direction: row; justify-content: space-between; font-size: 11px; line-height: 16.5px; }
+      .control-box { min-height: 248px; }
+      .eq-pair { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* Tablets on their side, and computers: drone and chords side by side. */
+    @media (min-width: 1100px) {
+      .page { max-width: 1320px; }
+      .decks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+      .deck + .deck { position: relative; border-top: 0; padding-top: 0; }
+      .deck + .deck::before { content: ''; position: absolute; top: 0; bottom: 0; left: -16px; border-left: 1px solid #27272a; }
+      .deck-top { grid-template-columns: minmax(0, 1fr) 150px 104px; }
+      #mixPanel .mix-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
     .pad-btn {
       touch-action: manipulation;
       user-select: none;
@@ -282,13 +327,14 @@ video{max-width:100%;height:auto;}
 .z-30{z-index:30;}
 .-mx-3\.5{margin-left:-0.875rem;margin-right:-0.875rem;}
 .mx-auto{margin-left:auto;margin-right:auto;}
+.mb-1{margin-bottom:0.25rem;}
 .mb-2{margin-bottom:0.5rem;}
 .mb-2\.5{margin-bottom:0.625rem;}
 .mb-4{margin-bottom:1rem;}
 .mb-6{margin-bottom:1.5rem;}
 .ml-1{margin-left:0.25rem;}
+.mt-0\.5{margin-top:0.125rem;}
 .mt-1{margin-top:0.25rem;}
-.mt-2{margin-top:0.5rem;}
 .mt-2\.5{margin-top:0.625rem;}
 .mt-3{margin-top:0.75rem;}
 .mt-3\.5{margin-top:0.875rem;}
@@ -300,9 +346,9 @@ video{max-width:100%;height:auto;}
 .grid{display:grid;}
 .hidden{display:none;}
 .h-1\.5{height:0.375rem;}
+.h-10{height:2.5rem;}
+.h-11{height:2.75rem;}
 .h-2{height:0.5rem;}
-.h-24{height:6rem;}
-.h-28{height:7rem;}
 .h-3\.5{height:0.875rem;}
 .h-4{height:1rem;}
 .h-5{height:1.25rem;}
@@ -314,11 +360,10 @@ video{max-width:100%;height:auto;}
 .h-\[52px\]{height:52px;}
 .h-full{height:100%;}
 .h-px{height:1px;}
-.min-h-\[88px\]{min-height:88px;}
+.min-h-\[60px\]{min-height:60px;}
 .min-h-screen{min-height:100vh;}
 .w-1\.5{width:0.375rem;}
 .w-2{width:0.5rem;}
-.w-20{width:5rem;}
 .w-3\.5{width:0.875rem;}
 .w-4{width:1rem;}
 .w-5{width:1.25rem;}
@@ -330,28 +375,23 @@ video{max-width:100%;height:auto;}
 .w-full{width:100%;}
 .w-px{width:1px;}
 .min-w-0{min-width:0px;}
-.min-w-\[104px\]{min-width:104px;}
-.max-w-3xl{max-width:48rem;}
 .max-w-\[420px\]{max-width:420px;}
 .flex-1{flex:1 1 0%;}
 .shrink-0{flex-shrink:0;}
-.origin-center{transform-origin:center;}
 .-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));}
 .-translate-y-1\/2{--tw-translate-y:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));}
-.-rotate-90{--tw-rotate:-90deg;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));}
 .transform{transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));}
 .cursor-crosshair{cursor:crosshair;}
 .cursor-pointer{cursor:pointer;}
 .select-none{user-select:none;}
 .resize{resize:both;}
 .grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr));}
-.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr));}
 .grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr));}
 .grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr));}
 .grid-cols-5{grid-template-columns:repeat(5, minmax(0, 1fr));}
+.grid-cols-6{grid-template-columns:repeat(6, minmax(0, 1fr));}
 .flex-col{flex-direction:column;}
 .flex-wrap{flex-wrap:wrap;}
-.items-end{align-items:flex-end;}
 .items-center{align-items:center;}
 .items-baseline{align-items:baseline;}
 .justify-center{justify-content:center;}
@@ -363,9 +403,7 @@ video{max-width:100%;height:auto;}
 .gap-3{gap:0.75rem;}
 .gap-x-5{column-gap:1.25rem;}
 .gap-y-3\.5{row-gap:0.875rem;}
-.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse));}
 .space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse));}
-.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse));}
 .space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse));}
 .space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse));}
 .space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse));}
@@ -415,7 +453,7 @@ video{max-width:100%;height:auto;}
 .bg-zinc-600{--tw-bg-opacity:1;background-color:rgb(82 82 91 / var(--tw-bg-opacity, 1));}
 .p-1{padding:0.25rem;}
 .p-1\.5{padding:0.375rem;}
-.p-3{padding:0.75rem;}
+.p-2\.5{padding:0.625rem;}
 .p-4{padding:1rem;}
 .px-0\.5{padding-left:0.125rem;padding-right:0.125rem;}
 .px-1\.5{padding-left:0.375rem;padding-right:0.375rem;}
@@ -429,7 +467,6 @@ video{max-width:100%;height:auto;}
 .py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem;}
 .py-2{padding-top:0.5rem;padding-bottom:0.5rem;}
 .py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem;}
-.py-3{padding-top:0.75rem;padding-bottom:0.75rem;}
 .py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem;}
 .py-4{padding-top:1rem;padding-bottom:1rem;}
 .py-6{padding-top:1.5rem;padding-bottom:1.5rem;}
@@ -437,7 +474,6 @@ video{max-width:100%;height:auto;}
 .pb-2{padding-bottom:0.5rem;}
 .pt-2{padding-top:0.5rem;}
 .pt-2\.5{padding-top:0.625rem;}
-.pt-4{padding-top:1rem;}
 .text-left{text-align:left;}
 .text-center{text-align:center;}
 .text-right{text-align:right;}
@@ -445,10 +481,10 @@ video{max-width:100%;height:auto;}
 .text-2xl{font-size:1.5rem;line-height:2rem;}
 .text-\[10px\]{font-size:10px;}
 .text-\[11px\]{font-size:11px;}
+.text-\[13px\]{font-size:13px;}
 .text-\[15px\]{font-size:15px;}
 .text-\[9px\]{font-size:9px;}
 .text-base{font-size:1rem;line-height:1.5rem;}
-.text-lg{font-size:1.125rem;line-height:1.75rem;}
 .text-sm{font-size:0.875rem;line-height:1.25rem;}
 .text-xl{font-size:1.25rem;line-height:1.75rem;}
 .text-xs{font-size:0.75rem;line-height:1rem;}
@@ -504,7 +540,7 @@ video{max-width:100%;height:auto;}
 .hover\:text-zinc-200:hover{--tw-text-opacity:1;color:rgb(228 228 231 / var(--tw-text-opacity, 1));}
 .focus\:border-emerald-500\/60:focus{border-color:rgb(16 185 129 / 0.6);}
 .focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px;}
-@media (min-width: 640px){.sm\:-mx-6{margin-left:-1.5rem;margin-right:-1.5rem;}.sm\:inline{display:inline;}.sm\:h-32{height:8rem;}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr));}.sm\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr));}.sm\:grid-cols-6{grid-template-columns:repeat(6, minmax(0, 1fr));}.sm\:gap-3{gap:0.75rem;}.sm\:p-5{padding:1.25rem;}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem;}.sm\:py-6{padding-top:1.5rem;padding-bottom:1.5rem;}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem;}.sm\:text-\[11px\]{font-size:11px;}.sm\:text-base{font-size:1rem;line-height:1.5rem;}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem;}}
+@media (min-width: 640px){.sm\:-mx-6{margin-left:-1.5rem;margin-right:-1.5rem;}.sm\:inline{display:inline;}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr));}.sm\:p-5{padding:1.25rem;}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem;}.sm\:py-6{padding-top:1.5rem;padding-bottom:1.5rem;}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem;}.sm\:text-base{font-size:1rem;line-height:1.5rem;}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem;}}
 </style>
   <!-- end bundled styles -->
   <!-- bundled icons: made by tools/bundle.mjs, do not edit -->
@@ -562,7 +598,7 @@ video{max-width:100%;height:auto;}
   </main>
 
   <div id="app" hidden>
-  <div class="max-w-3xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-4">
+  <div class="page mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-4">
 
     <!-- Header -->
     <header class="flex flex-wrap items-center justify-between gap-2.5">
@@ -638,340 +674,280 @@ video{max-width:100%;height:auto;}
 
     <!-- Primary Live Faders: ALWAYS Accessible (Phone-First Volume & Tone) -->
     <section class="rounded-2xl bg-surface-900 border border-zinc-800/90 p-4 sm:p-5 space-y-4">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 flex-wrap">
-          <div class="flex items-baseline gap-2">
-            <span id="liveKeyBadge" class="font-mono font-bold text-2xl sm:text-3xl text-emerald-400 tracking-tight">C</span>
-            <span id="liveModeLabel" class="text-xs text-zinc-400 font-medium hidden sm:inline">Major • Stereo Pad</span>
-          </div>
+      <!-- Key and stereo output meter -->
+      <div class="flex items-center gap-3">
+        <div class="shrink-0 flex items-baseline gap-2">
+          <span id="liveKeyBadge" class="font-mono font-bold text-2xl sm:text-3xl text-emerald-400 tracking-tight">C</span>
+          <span id="liveModeLabel" class="text-xs text-zinc-400 font-medium hidden sm:inline">Major • Stereo Pad</span>
+        </div>
+        <div class="relative flex-1 min-w-0 h-7 rounded-lg bg-surface-950 border border-zinc-800/80 overflow-hidden">
+          <canvas id="scopeCanvas" class="w-full h-full block"></canvas>
+          <span id="nowPlayingLabel" class="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] text-zinc-500 pointer-events-none select-none">SILENT</span>
         </div>
       </div>
 
-      <!-- DRONE DECK: Volume top + 2x2 grid (Tone×Res, Attack×Release / Presence×Smooth, Octave) -->
-      <div class="space-y-3">
-        <div class="flex items-end gap-3">
-          <div class="flex-1 space-y-1.5">
-            <div class="flex items-center justify-between text-xs">
-              <label for="masterVolSlider" class="font-semibold text-zinc-200 flex items-center gap-1.5">
-                <i data-lucide="volume-2" class="w-3.5 h-3.5 text-emerald-400"></i>
-                <span>Drone Volume</span>
-              </label>
-              <span id="masterVolVal" class="font-mono text-xs font-semibold text-emerald-400 tabular-nums">25%</span>
+      <div class="decks">
+        <!-- DRONE DECK: volume, sound and start, then four equal boxes. The last one holds its playing controls. -->
+        <div class="deck">
+          <div class="deck-top">
+            <div class="deck-fader">
+              <div class="flex items-center justify-between text-xs">
+                <label for="masterVolSlider" class="font-semibold text-zinc-200 flex items-center gap-1.5">
+                  <i data-lucide="volume-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+                  <span>Drone Volume</span>
+                </label>
+                <span id="masterVolVal" class="font-mono text-xs font-semibold text-emerald-400 tabular-nums">25%</span>
+              </div>
+              <input id="masterVolSlider" type="range" min="0" max="1" step="0.01" value="0.25" class="live-fader" />
             </div>
-            <input id="masterVolSlider" type="range" min="0" max="1" step="0.01" value="0.25" class="live-fader" />
-          </div>
-          <button id="fadeToggleBtn" type="button" class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition-all cursor-pointer min-w-[104px]">
-            <i data-lucide="play" id="fadeBtnIcon" class="w-3.5 h-3.5"></i>
-            <span id="fadeBtnLabel">Drone In</span>
-          </button>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
-          <!-- Box 1: Tone × Resonance -->
-          <div class="space-y-1">
-            <div class="flex items-center justify-between text-[10px] sm:text-[11px]">
-              <span class="font-semibold text-zinc-300">Tone × Res</span>
-              <span id="droneXyReadout" class="font-mono text-amber-300 tabular-nums">1.35 kHz • Q 0.6</span>
+            <div class="lockable min-w-0">
+              <label for="droneVoiceSelect" class="block mb-1 text-[11px] font-semibold text-zinc-400">Drone Sound</label>
+              <select id="droneVoiceSelect" class="h-10 w-full bg-surface-950 border border-zinc-800 rounded-xl px-2.5 text-xs font-medium text-zinc-200 focus:outline-none focus:border-emerald-500/60 cursor-pointer">
+                <option value="warm" selected>Warm Pad</option>
+                <option value="gentle">Gentle Sine</option>
+                <option value="velvet">Velvet Analog</option>
+                <option value="choir">Airy Choir</option>
+                <option value="organ">Deep Organ</option>
+                <option value="strings">Real Strings</option>
+                <option value="aah">Choir Aah</option>
+                <option value="ooh">Choir Ooh</option>
+                <option value="pipe">Pipe Organ</option>
+                <option value="analog">Analog Ensemble</option>
+                <option value="glass">Glass Pad</option>
+              </select>
             </div>
-            <div id="droneXyPad" class="xy-pad relative w-full h-28 sm:h-32 rounded-xl bg-surface-950 border border-zinc-800 overflow-hidden cursor-crosshair">
-              <div id="droneXyV" class="absolute top-0 bottom-0 w-px bg-emerald-400/25 pointer-events-none"></div>
-              <div id="droneXyH" class="absolute left-0 right-0 h-px bg-amber-400/25 pointer-events-none"></div>
-              <div id="droneXyDot" class="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-400 border-2 border-zinc-950 shadow-lg shadow-emerald-500/50 pointer-events-none"></div>
-              <span class="absolute left-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Dark</span>
-              <span class="absolute right-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Bright</span>
-              <span class="absolute left-2 top-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Hi Q</span>
-            </div>
-          </div>
-
-          <!-- Box 2: Envelope (Attack × Release) -->
-          <div class="space-y-1">
-            <div class="flex items-center justify-between text-[10px] sm:text-[11px]">
-              <span class="font-semibold text-zinc-300">Attack × Rel</span>
-              <span id="droneEnvReadout" class="font-mono text-sky-300 tabular-nums">2.0s • 2.5s</span>
-            </div>
-            <div id="droneEnvPad" class="xy-pad relative w-full h-28 sm:h-32 rounded-xl bg-surface-950 border border-zinc-800 overflow-hidden cursor-crosshair">
-              <div id="droneEnvV" class="absolute top-0 bottom-0 w-px bg-sky-400/25 pointer-events-none"></div>
-              <div id="droneEnvH" class="absolute left-0 right-0 h-px bg-sky-400/25 pointer-events-none"></div>
-              <div id="droneEnvDot" class="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-400 border-2 border-zinc-950 shadow-lg shadow-sky-500/50 pointer-events-none"></div>
-              <span class="absolute left-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Fast</span>
-              <span class="absolute right-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Slow</span>
-              <span class="absolute left-2 top-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Long</span>
-            </div>
+            <button id="fadeToggleBtn" type="button" class="inline-flex items-center justify-center gap-1.5 h-10 px-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition-all cursor-pointer">
+              <i data-lucide="play" id="fadeBtnIcon" class="w-3.5 h-3.5"></i>
+              <span id="fadeBtnLabel">Drone In</span>
+            </button>
           </div>
 
-          <!-- Box 3: Voicing Character (Presence × Smoothness) -->
-          <div class="space-y-1">
-            <div class="flex items-center justify-between text-[10px] sm:text-[11px]">
-              <span class="font-semibold text-zinc-300">Pres × Smooth</span>
-              <span id="droneCharReadout" class="font-mono text-violet-300 tabular-nums">0 dB • 55%</span>
+          <div class="deck-boxes">
+            <!-- Box 1: Tone × Resonance -->
+            <div class="box">
+              <div class="box-head">
+                <span class="font-semibold text-zinc-300">Tone × Res</span>
+                <span id="droneXyReadout" class="font-mono text-amber-300 tabular-nums">1.35 kHz • Q 0.6</span>
+              </div>
+              <div id="droneXyPad" class="xy-pad relative w-full rounded-xl bg-surface-950 border border-zinc-800 overflow-hidden cursor-crosshair">
+                <div id="droneXyV" class="absolute top-0 bottom-0 w-px bg-emerald-400/25 pointer-events-none"></div>
+                <div id="droneXyH" class="absolute left-0 right-0 h-px bg-amber-400/25 pointer-events-none"></div>
+                <div id="droneXyDot" class="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-400 border-2 border-zinc-950 shadow-lg shadow-emerald-500/50 pointer-events-none"></div>
+                <span class="absolute left-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Dark</span>
+                <span class="absolute right-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Bright</span>
+                <span class="absolute left-2 top-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Hi Q</span>
+              </div>
             </div>
-            <div id="droneCharPad" class="xy-pad relative w-full h-28 sm:h-32 rounded-xl bg-surface-950 border border-zinc-800 overflow-hidden cursor-crosshair">
-              <div id="droneCharV" class="absolute top-0 bottom-0 w-px bg-violet-400/25 pointer-events-none"></div>
-              <div id="droneCharH" class="absolute left-0 right-0 h-px bg-violet-400/25 pointer-events-none"></div>
-              <div id="droneCharDot" class="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-400 border-2 border-zinc-950 shadow-lg shadow-violet-500/50 pointer-events-none"></div>
-              <span class="absolute left-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">-18dB</span>
-              <span class="absolute right-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">+18dB</span>
-              <span class="absolute left-2 top-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Soft</span>
-            </div>
-          </div>
 
-          <!-- Box 4: Drone Octave Controller -->
-          <div class="flex flex-col justify-center space-y-2 rounded-xl bg-surface-950 border border-zinc-800 p-3">
-            <span class="text-[11px] font-semibold text-zinc-300 text-center">Drone Octave</span>
-            <div id="droneOctaveBtns" class="grid grid-cols-5 gap-1">
-              <button type="button" data-oct="-2" class="drone-oct-btn py-2.5 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">-2</button>
-              <button type="button" data-oct="-1" class="drone-oct-btn py-2.5 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">-1</button>
-              <button type="button" data-oct="0" class="drone-oct-btn py-2.5 rounded-lg font-mono text-xs font-semibold bg-emerald-500 text-zinc-950 border border-emerald-400 cursor-pointer">0</button>
-              <button type="button" data-oct="1" class="drone-oct-btn py-2.5 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">+1</button>
-              <button type="button" data-oct="2" class="drone-oct-btn py-2.5 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">+2</button>
+            <!-- Box 2: Envelope (Attack × Release) -->
+            <div class="box">
+              <div class="box-head">
+                <span class="font-semibold text-zinc-300">Attack × Rel</span>
+                <span id="droneEnvReadout" class="font-mono text-sky-300 tabular-nums">2.0s • 2.5s</span>
+              </div>
+              <div id="droneEnvPad" class="xy-pad relative w-full rounded-xl bg-surface-950 border border-zinc-800 overflow-hidden cursor-crosshair">
+                <div id="droneEnvV" class="absolute top-0 bottom-0 w-px bg-sky-400/25 pointer-events-none"></div>
+                <div id="droneEnvH" class="absolute left-0 right-0 h-px bg-sky-400/25 pointer-events-none"></div>
+                <div id="droneEnvDot" class="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-400 border-2 border-zinc-950 shadow-lg shadow-sky-500/50 pointer-events-none"></div>
+                <span class="absolute left-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Fast</span>
+                <span class="absolute right-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Slow</span>
+                <span class="absolute left-2 top-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Long</span>
+              </div>
             </div>
-          </div>
-        </div>
-      </div>
 
-      <!-- CHORD DECK: Volume top + 2x2 grid (Tone×Res, Attack×Release / Presence×Smooth, Octave) -->
-      <div class="space-y-3 pt-4 border-t border-zinc-800/80">
-        <div class="flex items-end gap-3">
-          <div class="flex-1 space-y-1.5">
-            <div class="flex items-center justify-between text-xs">
-              <label for="chordVolSlider" class="font-semibold text-zinc-200 flex items-center gap-1.5">
-                <i data-lucide="music-2" class="w-3.5 h-3.5 text-emerald-400"></i>
-                <span>Chord Volume</span>
-              </label>
-              <span id="chordVolVal" class="font-mono text-xs font-semibold text-emerald-400 tabular-nums">40%</span>
+            <!-- Box 3: Voicing Character (Presence × Smoothness) -->
+            <div class="box">
+              <div class="box-head">
+                <span class="font-semibold text-zinc-300">Pres × Smooth</span>
+                <span id="droneCharReadout" class="font-mono text-violet-300 tabular-nums">0 dB • 55%</span>
+              </div>
+              <div id="droneCharPad" class="xy-pad relative w-full rounded-xl bg-surface-950 border border-zinc-800 overflow-hidden cursor-crosshair">
+                <div id="droneCharV" class="absolute top-0 bottom-0 w-px bg-violet-400/25 pointer-events-none"></div>
+                <div id="droneCharH" class="absolute left-0 right-0 h-px bg-violet-400/25 pointer-events-none"></div>
+                <div id="droneCharDot" class="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-400 border-2 border-zinc-950 shadow-lg shadow-violet-500/50 pointer-events-none"></div>
+                <span class="absolute left-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">-18dB</span>
+                <span class="absolute right-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">+18dB</span>
+                <span class="absolute left-2 top-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Soft</span>
+              </div>
             </div>
-            <input id="chordVolSlider" type="range" min="0" max="1" step="0.01" value="0.40" class="live-fader" />
-          </div>
-          <button id="chordFadeBtn" type="button" class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-surface-850 hover:bg-surface-800 border border-zinc-700 text-zinc-200 transition-all cursor-pointer min-w-[104px]">
-            <i data-lucide="music-2" id="chordFadeIcon" class="w-3.5 h-3.5 text-emerald-400"></i>
-            <span id="chordFadeLabel">Chord In</span>
-          </button>
-        </div>
 
-        <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
-          <!-- Box 1: Tone × Resonance -->
-          <div class="space-y-1">
-            <div class="flex items-center justify-between text-[10px] sm:text-[11px]">
-              <span class="font-semibold text-zinc-300">Tone × Res</span>
-              <span id="chordXyReadout" class="font-mono text-amber-300 tabular-nums">1.80 kHz • Q 0.7</span>
-            </div>
-            <div id="chordXyPad" class="xy-pad relative w-full h-28 sm:h-32 rounded-xl bg-surface-950 border border-zinc-800 overflow-hidden cursor-crosshair">
-              <div id="chordXyV" class="absolute top-0 bottom-0 w-px bg-amber-400/25 pointer-events-none"></div>
-              <div id="chordXyH" class="absolute left-0 right-0 h-px bg-amber-400/25 pointer-events-none"></div>
-              <div id="chordXyDot" class="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400 border-2 border-zinc-950 shadow-lg shadow-amber-500/50 pointer-events-none"></div>
-              <span class="absolute left-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Dark</span>
-              <span class="absolute right-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Bright</span>
-              <span class="absolute left-2 top-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Hi Q</span>
-            </div>
-          </div>
-
-          <!-- Box 2: Envelope (Attack × Release) -->
-          <div class="space-y-1">
-            <div class="flex items-center justify-between text-[10px] sm:text-[11px]">
-              <span class="font-semibold text-zinc-300">Attack × Rel</span>
-              <span id="chordEnvReadout" class="font-mono text-sky-300 tabular-nums">0.55s • 1.6s</span>
-            </div>
-            <div id="chordEnvPad" class="xy-pad relative w-full h-28 sm:h-32 rounded-xl bg-surface-950 border border-zinc-800 overflow-hidden cursor-crosshair">
-              <div id="chordEnvV" class="absolute top-0 bottom-0 w-px bg-sky-400/25 pointer-events-none"></div>
-              <div id="chordEnvH" class="absolute left-0 right-0 h-px bg-sky-400/25 pointer-events-none"></div>
-              <div id="chordEnvDot" class="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-400 border-2 border-zinc-950 shadow-lg shadow-sky-500/50 pointer-events-none"></div>
-              <span class="absolute left-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Fast</span>
-              <span class="absolute right-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Slow</span>
-              <span class="absolute left-2 top-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Long</span>
-            </div>
-          </div>
-
-          <!-- Box 3: Voicing Character (Presence × Smoothness) -->
-          <div class="space-y-1">
-            <div class="flex items-center justify-between text-[10px] sm:text-[11px]">
-              <span class="font-semibold text-zinc-300">Pres × Smooth</span>
-              <span id="chordCharReadout" class="font-mono text-violet-300 tabular-nums">0 dB • 50%</span>
-            </div>
-            <div id="chordCharPad" class="xy-pad relative w-full h-28 sm:h-32 rounded-xl bg-surface-950 border border-zinc-800 overflow-hidden cursor-crosshair">
-              <div id="chordCharV" class="absolute top-0 bottom-0 w-px bg-violet-400/25 pointer-events-none"></div>
-              <div id="chordCharH" class="absolute left-0 right-0 h-px bg-violet-400/25 pointer-events-none"></div>
-              <div id="chordCharDot" class="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-400 border-2 border-zinc-950 shadow-lg shadow-violet-500/50 pointer-events-none"></div>
-              <span class="absolute left-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">-18dB</span>
-              <span class="absolute right-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">+18dB</span>
-              <span class="absolute left-2 top-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Soft</span>
-            </div>
-          </div>
-
-          <!-- Box 4: Chord Octave Controller -->
-          <div class="flex flex-col justify-center space-y-2 rounded-xl bg-surface-950 border border-zinc-800 p-3">
-            <span class="text-[11px] font-semibold text-zinc-300 text-center">Chord Octave</span>
-            <div id="chordOctaveBtns" class="grid grid-cols-5 gap-1">
-              <button type="button" data-oct="-2" class="chord-oct-btn py-2.5 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">-2</button>
-              <button type="button" data-oct="-1" class="chord-oct-btn py-2.5 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">-1</button>
-              <button type="button" data-oct="0" class="chord-oct-btn py-2.5 rounded-lg font-mono text-xs font-semibold bg-emerald-500 text-zinc-950 border border-emerald-400 cursor-pointer">0</button>
-              <button type="button" data-oct="1" class="chord-oct-btn py-2.5 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">+1</button>
-              <button type="button" data-oct="2" class="chord-oct-btn py-2.5 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">+2</button>
+            <!-- Box 4: Drone Key & Octave -->
+            <div class="box box-controls">
+              <div class="box-head"><span class="font-semibold text-zinc-300">Drone Key &amp; Octave</span></div>
+              <div class="control-box rounded-xl bg-surface-950 border border-zinc-800 p-2.5">
+                <div class="lockable control-stack">
+                  <div class="control-row">
+                    <label for="scaleSelect" class="control-name">Key</label>
+                    <select id="scaleSelect" class="h-9 min-w-0 bg-surface-900 border border-zinc-800 rounded-lg px-2 text-xs font-medium text-zinc-200 focus:outline-none focus:border-emerald-500/60 cursor-pointer flex-1">
+                      <option value="major" selected>Major</option>
+                      <option value="minor">Minor</option>
+                    </select>
+                    <label class="inline-flex items-center gap-1 h-9 px-2 rounded-lg bg-surface-900 hover:bg-surface-850 border border-zinc-800 text-[11px] font-medium text-zinc-300 cursor-pointer" title="Optional: load your own WAV/MP3 pad loop for the selected key">
+                      <i data-lucide="upload" class="w-3.5 h-3.5 text-zinc-400"></i>
+                      <span id="uploadLabel">Loop</span>
+                      <input id="customLoopInput" type="file" accept="audio/*" class="hidden" />
+                    </label>
+                  </div>
+                  <div id="keyButtons" class="grid grid-cols-6 gap-1.5"></div>
+                  <div class="control-row">
+                    <span class="control-name">Layers</span>
+                    <div class="flex-1 min-w-0 grid grid-cols-4 gap-1">
+                      <button type="button" data-layer="sub" class="layer-btn h-9 rounded-lg text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 cursor-pointer">Sub</button>
+                      <button type="button" data-layer="root" class="layer-btn h-9 rounded-lg text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 cursor-pointer">Root</button>
+                      <button type="button" data-layer="fifth" class="layer-btn h-9 rounded-lg text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 cursor-pointer">5th</button>
+                      <button type="button" data-layer="octave" class="layer-btn h-9 rounded-lg text-[11px] font-medium bg-surface-900 text-zinc-400 border border-zinc-800 cursor-pointer">Octave</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="control-row">
+                  <span class="control-name">Octave</span>
+                  <div id="droneOctaveBtns" class="flex-1 min-w-0 grid grid-cols-5 gap-1">
+                    <button type="button" data-oct="-2" class="drone-oct-btn h-9 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">-2</button>
+                    <button type="button" data-oct="-1" class="drone-oct-btn h-9 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">-1</button>
+                    <button type="button" data-oct="0" class="drone-oct-btn h-9 rounded-lg font-mono text-xs font-semibold bg-emerald-500 text-zinc-950 border border-emerald-400 cursor-pointer">0</button>
+                    <button type="button" data-oct="1" class="drone-oct-btn h-9 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">+1</button>
+                    <button type="button" data-oct="2" class="drone-oct-btn h-9 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">+2</button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <!-- Thin Stereo Output Meter Strip -->
-      <div class="relative w-full h-7 rounded-lg bg-surface-950 border border-zinc-800/80 overflow-hidden">
-        <canvas id="scopeCanvas" class="w-full h-full block"></canvas>
-        <span id="nowPlayingLabel" class="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] text-zinc-500 pointer-events-none select-none">SILENT</span>
+        <!-- CHORD DECK: volume, sound and start, then four equal boxes. The last one holds its playing controls. -->
+        <div class="deck">
+          <div class="deck-top">
+            <div class="deck-fader">
+              <div class="flex items-center justify-between text-xs">
+                <label for="chordVolSlider" class="font-semibold text-zinc-200 flex items-center gap-1.5">
+                  <i data-lucide="music-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+                  <span>Chord Volume</span>
+                </label>
+                <span id="chordVolVal" class="font-mono text-xs font-semibold text-emerald-400 tabular-nums">40%</span>
+              </div>
+              <input id="chordVolSlider" type="range" min="0" max="1" step="0.01" value="0.40" class="live-fader" />
+            </div>
+            <div class="lockable min-w-0">
+              <label for="chordVoiceSelect" class="block mb-1 text-[11px] font-semibold text-zinc-400">Chord Sound</label>
+              <select id="chordVoiceSelect" class="h-10 w-full bg-surface-950 border border-zinc-800 rounded-xl px-2.5 text-xs font-medium text-zinc-200 focus:outline-none focus:border-emerald-500/60 cursor-pointer">
+                <option value="warm" selected>Warm Pad</option>
+                <option value="gentle">Gentle Sine</option>
+                <option value="velvet">Velvet Analog</option>
+                <option value="choir">Airy Choir</option>
+                <option value="organ">Deep Organ</option>
+                <option value="strings">Real Strings</option>
+                <option value="aah">Choir Aah</option>
+                <option value="ooh">Choir Ooh</option>
+                <option value="pipe">Pipe Organ</option>
+                <option value="analog">Analog Ensemble</option>
+                <option value="glass">Glass Pad</option>
+              </select>
+            </div>
+            <button id="chordFadeBtn" type="button" class="inline-flex items-center justify-center gap-1.5 h-10 px-2 rounded-xl text-xs font-semibold bg-surface-850 hover:bg-surface-800 border border-zinc-700 text-zinc-200 transition-all cursor-pointer">
+              <i data-lucide="music-2" id="chordFadeIcon" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span id="chordFadeLabel">Chord In</span>
+            </button>
+          </div>
+
+          <div class="deck-boxes">
+            <!-- Box 1: Tone × Resonance -->
+            <div class="box">
+              <div class="box-head">
+                <span class="font-semibold text-zinc-300">Tone × Res</span>
+                <span id="chordXyReadout" class="font-mono text-amber-300 tabular-nums">1.80 kHz • Q 0.7</span>
+              </div>
+              <div id="chordXyPad" class="xy-pad relative w-full rounded-xl bg-surface-950 border border-zinc-800 overflow-hidden cursor-crosshair">
+                <div id="chordXyV" class="absolute top-0 bottom-0 w-px bg-amber-400/25 pointer-events-none"></div>
+                <div id="chordXyH" class="absolute left-0 right-0 h-px bg-amber-400/25 pointer-events-none"></div>
+                <div id="chordXyDot" class="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400 border-2 border-zinc-950 shadow-lg shadow-amber-500/50 pointer-events-none"></div>
+                <span class="absolute left-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Dark</span>
+                <span class="absolute right-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Bright</span>
+                <span class="absolute left-2 top-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Hi Q</span>
+              </div>
+            </div>
+
+            <!-- Box 2: Envelope (Attack × Release) -->
+            <div class="box">
+              <div class="box-head">
+                <span class="font-semibold text-zinc-300">Attack × Rel</span>
+                <span id="chordEnvReadout" class="font-mono text-sky-300 tabular-nums">0.55s • 1.6s</span>
+              </div>
+              <div id="chordEnvPad" class="xy-pad relative w-full rounded-xl bg-surface-950 border border-zinc-800 overflow-hidden cursor-crosshair">
+                <div id="chordEnvV" class="absolute top-0 bottom-0 w-px bg-sky-400/25 pointer-events-none"></div>
+                <div id="chordEnvH" class="absolute left-0 right-0 h-px bg-sky-400/25 pointer-events-none"></div>
+                <div id="chordEnvDot" class="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-400 border-2 border-zinc-950 shadow-lg shadow-sky-500/50 pointer-events-none"></div>
+                <span class="absolute left-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Fast</span>
+                <span class="absolute right-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Slow</span>
+                <span class="absolute left-2 top-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Long</span>
+              </div>
+            </div>
+
+            <!-- Box 3: Voicing Character (Presence × Smoothness) -->
+            <div class="box">
+              <div class="box-head">
+                <span class="font-semibold text-zinc-300">Pres × Smooth</span>
+                <span id="chordCharReadout" class="font-mono text-violet-300 tabular-nums">0 dB • 50%</span>
+              </div>
+              <div id="chordCharPad" class="xy-pad relative w-full rounded-xl bg-surface-950 border border-zinc-800 overflow-hidden cursor-crosshair">
+                <div id="chordCharV" class="absolute top-0 bottom-0 w-px bg-violet-400/25 pointer-events-none"></div>
+                <div id="chordCharH" class="absolute left-0 right-0 h-px bg-violet-400/25 pointer-events-none"></div>
+                <div id="chordCharDot" class="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-400 border-2 border-zinc-950 shadow-lg shadow-violet-500/50 pointer-events-none"></div>
+                <span class="absolute left-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">-18dB</span>
+                <span class="absolute right-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">+18dB</span>
+                <span class="absolute left-2 top-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Soft</span>
+              </div>
+            </div>
+
+            <!-- Box 4: Chord Pads & Octave -->
+            <div class="box box-controls">
+              <div class="box-head"><span class="font-semibold text-zinc-300">Chord Pads &amp; Octave</span></div>
+              <div class="control-box rounded-xl bg-surface-950 border border-zinc-800 p-2.5">
+                <div class="lockable control-stack">
+                  <div class="control-row">
+                    <label for="voicingSelect" class="text-[11px] font-semibold text-zinc-400">Type</label>
+                    <select id="voicingSelect" class="h-9 min-w-0 bg-surface-900 border border-zinc-800 rounded-lg px-2 text-xs font-medium text-zinc-200 focus:outline-none focus:border-emerald-500/60 cursor-pointer flex-1">
+                      <option value="lush9">Lush 9ths / sus</option>
+                      <option value="worship" selected>Ambient / Worship</option>
+                      <option value="lofi7">Lo-Fi 7ths</option>
+                      <option value="jazz">Jazz (9 / 11 / 13)</option>
+                      <option value="open">Open 5ths</option>
+                      <option value="quartal">Quartal (Modern)</option>
+                      <option value="power">Power & Octave</option>
+                      <option value="triads">Simple Triads</option>
+                    </select>
+                    <button id="holdToggleBtn" type="button" class="shrink-0 h-9 px-2.5 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 cursor-pointer">Hold: On</button>
+                  </div>
+                  <div id="padGrid" class="grid grid-cols-4 gap-1.5"></div>
+                </div>
+                <div class="control-row">
+                  <span class="control-name">Octave</span>
+                  <div id="chordOctaveBtns" class="flex-1 min-w-0 grid grid-cols-5 gap-1">
+                    <button type="button" data-oct="-2" class="chord-oct-btn h-9 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">-2</button>
+                    <button type="button" data-oct="-1" class="chord-oct-btn h-9 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">-1</button>
+                    <button type="button" data-oct="0" class="chord-oct-btn h-9 rounded-lg font-mono text-xs font-semibold bg-emerald-500 text-zinc-950 border border-emerald-400 cursor-pointer">0</button>
+                    <button type="button" data-oct="1" class="chord-oct-btn h-9 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">+1</button>
+                    <button type="button" data-oct="2" class="chord-oct-btn h-9 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">+2</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- Section Tabs: Drone / Chords / Mix -->
+    <!-- Section Tabs: Mix / EQ / Songs -->
     <nav class="grid grid-cols-3 rounded-xl bg-surface-900 border border-zinc-800 p-1 gap-1" role="tablist">
-      <button id="tabStageBtn" type="button" class="py-2 rounded-lg text-xs sm:text-sm font-semibold bg-surface-800 text-white transition-colors cursor-pointer">Drone</button>
-      <button id="tabChordsBtn" type="button" class="py-2 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">Chords</button>
-      <button id="tabMixBtn" type="button" class="py-2 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">Mix</button>
+      <button id="tabMixBtn" type="button" role="tab" aria-controls="mixPanel" aria-selected="true" class="py-2 rounded-lg text-xs sm:text-sm font-semibold bg-surface-800 text-white transition-colors cursor-pointer">Mix</button>
+      <button id="tabEqBtn" type="button" role="tab" aria-controls="eqPanel" aria-selected="false" class="py-2 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">EQ</button>
+      <button id="tabSongsBtn" type="button" role="tab" aria-controls="songsPanel" aria-selected="false" class="py-2 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">Songs</button>
     </nav>
 
     <!-- Lockable Main Workspace -->
-    <div id="lockableArea" class="space-y-4 transition-opacity">
+    <div id="lockableArea" class="lockable space-y-4 transition-opacity">
 
-      <!-- ==================== VIEW 1: LIVE STAGE ==================== -->
-      <main id="stagePanel" class="space-y-4">
-        <!-- Key Picker & Scale -->
-        <section class="rounded-2xl bg-surface-900 border border-zinc-800/90 p-4 space-y-3">
-          <div class="grid grid-cols-2 gap-2 pb-2 border-b border-zinc-800/80">
-            <div class="space-y-1">
-              <label for="droneVoiceSelect" class="text-[10px] uppercase tracking-wider font-medium text-zinc-500">Drone Sound</label>
-              <select id="droneVoiceSelect" class="w-full bg-surface-950 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs font-medium text-zinc-200 focus:outline-none focus:border-emerald-500/60 cursor-pointer">
-                <option value="warm" selected>Warm Pad</option>
-                <option value="gentle">Gentle Sine</option>
-                <option value="velvet">Velvet Analog</option>
-                <option value="choir">Airy Choir</option>
-                <option value="organ">Deep Organ</option>
-                <option value="strings">Real Strings</option>
-                <option value="aah">Choir Aah</option>
-                <option value="ooh">Choir Ooh</option>
-                <option value="pipe">Pipe Organ</option>
-                <option value="analog">Analog Ensemble</option>
-                <option value="glass">Glass Pad</option>
-              </select>
-            </div>
-            <div class="space-y-1">
-              <label for="chordVoiceSelect" class="text-[10px] uppercase tracking-wider font-medium text-zinc-500">Chord Sound</label>
-              <select id="chordVoiceSelect" class="w-full bg-surface-950 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs font-medium text-zinc-200 focus:outline-none focus:border-emerald-500/60 cursor-pointer">
-                <option value="warm" selected>Warm Pad</option>
-                <option value="gentle">Gentle Sine</option>
-                <option value="velvet">Velvet Analog</option>
-                <option value="choir">Airy Choir</option>
-                <option value="organ">Deep Organ</option>
-                <option value="strings">Real Strings</option>
-                <option value="aah">Choir Aah</option>
-                <option value="ooh">Choir Ooh</option>
-                <option value="pipe">Pipe Organ</option>
-                <option value="analog">Analog Ensemble</option>
-                <option value="glass">Glass Pad</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs uppercase tracking-wider font-medium text-zinc-400">Key / Root Note</span>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <select id="scaleSelect" class="bg-surface-950 border border-zinc-800 rounded-lg px-2 py-1.5 text-xs font-medium text-zinc-200 focus:outline-none focus:border-emerald-500/60 cursor-pointer">
-                <option value="major" selected>Major</option>
-                <option value="minor">Minor</option>
-              </select>
-              <label class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-surface-950 hover:bg-surface-850 border border-zinc-800 text-[11px] font-medium text-zinc-300 cursor-pointer" title="Optional: load your own WAV/MP3 pad loop for the selected key">
-                <i data-lucide="upload" class="w-3.5 h-3.5 text-zinc-400"></i>
-                <span id="uploadLabel">Loop</span>
-                <input id="customLoopInput" type="file" accept="audio/*" class="hidden" />
-              </label>
-            </div>
-          </div>
-
-          <div id="keyButtons" class="grid grid-cols-4 sm:grid-cols-6 gap-2"></div>
-
-          <!-- Drone Harmonic Layers -->
-          <div class="grid grid-cols-4 gap-2 pt-2 border-t border-zinc-800/80">
-            <button type="button" data-layer="sub" class="layer-btn py-2 rounded-lg text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 cursor-pointer">Sub</button>
-            <button type="button" data-layer="root" class="layer-btn py-2 rounded-lg text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 cursor-pointer">Root</button>
-            <button type="button" data-layer="fifth" class="layer-btn py-2 rounded-lg text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 cursor-pointer">5th</button>
-            <button type="button" data-layer="octave" class="layer-btn py-2 rounded-lg text-[11px] font-medium bg-surface-950 text-zinc-400 border border-zinc-800 cursor-pointer">Octave</button>
-          </div>
-        </section>
-
-        <!-- Drone Presence & 5-Band Graphic EQ -->
-        <section class="rounded-2xl bg-surface-900 border border-zinc-800/90 p-4 space-y-3.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs uppercase tracking-wider font-medium text-zinc-400">Drone 5-Band EQ</span>
-            <button id="resetDroneEqBtn" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-medium bg-surface-950 hover:bg-surface-850 border border-zinc-800 text-zinc-400 hover:text-zinc-200 cursor-pointer">Flat</button>
-          </div>
-          <div id="droneEqGrid" class="grid grid-cols-5 gap-2 pt-2 border-t border-zinc-800/80"></div>
-        </section>
-
-        <!-- Setlist Card -->
-        <section class="rounded-2xl bg-surface-900 border border-zinc-800/90 p-4 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs uppercase tracking-wider font-medium text-zinc-400">Setlist</span>
-            <label class="flex items-center gap-2 text-[11px] text-zinc-400">
-              <span>Crossfade</span>
-              <select id="crossfadeSelect" class="bg-surface-950 border border-zinc-800 rounded-lg px-2 py-1.5 text-xs font-medium text-zinc-200 cursor-pointer">
-                <option value="2">2 s</option>
-                <option value="4" selected>4 s</option>
-                <option value="8">8 s</option>
-                <option value="12">12 s</option>
-              </select>
-            </label>
-          </div>
-
-          <p class="text-[11px] text-zinc-400">Tap a song to load its settings.</p>
-          <div id="setlistItems" class="space-y-1.5"></div>
-
-          <div class="flex gap-2 pt-2 border-t border-zinc-800/80">
-            <input id="songTitleInput" type="text" placeholder="Name this sound to add a song" class="flex-1 min-w-0 bg-surface-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500/60" />
-            <button id="addSongBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-surface-850 hover:bg-surface-800 border border-zinc-700 text-zinc-200 cursor-pointer">Save</button>
-          </div>
-          <p class="text-[11px] text-zinc-500">Each song saves its key, sounds, levels and chord setup.</p>
-        </section>
-      </main>
-
-      <!-- ==================== VIEW 2: CHORD PADS ==================== -->
-      <main id="chordsPanel" class="hidden space-y-4">
-        <section class="rounded-2xl bg-surface-900 border border-zinc-800/90 p-4 space-y-3.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs uppercase tracking-wider font-medium text-zinc-400">Diatonic Chord Pads</span>
-            <button id="holdToggleBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 cursor-pointer">Hold: On</button>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <div class="space-y-1">
-              <label for="chordVoiceSelectPads" class="text-[10px] uppercase tracking-wider font-medium text-zinc-500">Chord Sound</label>
-              <select id="chordVoiceSelectPads" class="w-full bg-surface-950 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs font-medium text-zinc-200 focus:outline-none focus:border-emerald-500/60 cursor-pointer"></select>
-            </div>
-            <div class="space-y-1">
-              <label for="voicingSelect" class="text-[10px] uppercase tracking-wider font-medium text-zinc-500">Chord Type</label>
-              <select id="voicingSelect" class="w-full bg-surface-950 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs font-medium text-zinc-200 focus:outline-none focus:border-emerald-500/60 cursor-pointer">
-                <option value="lush9">Lush 9ths / sus</option>
-                <option value="worship" selected>Ambient / Worship</option>
-                <option value="lofi7">Lo-Fi 7ths</option>
-                <option value="jazz">Jazz (9 / 11 / 13)</option>
-                <option value="open">Open 5ths</option>
-                <option value="quartal">Quartal (Modern)</option>
-                <option value="power">Power & Octave</option>
-                <option value="triads">Simple Triads</option>
-              </select>
-            </div>
-          </div>
-
-          <div id="padGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
-          <p class="text-[11px] text-zinc-500 text-center">Tap an active pad to fade it out • Works seamlessly on top of your Drone</p>
-        </section>
-
-        <!-- Chord Presence & 5-Band Graphic EQ -->
-        <section class="rounded-2xl bg-surface-900 border border-zinc-800/90 p-4 space-y-3.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs uppercase tracking-wider font-medium text-zinc-400">Chord 5-Band EQ</span>
-            <button id="resetChordEqBtn" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-medium bg-surface-950 hover:bg-surface-850 border border-zinc-800 text-zinc-400 hover:text-zinc-200 cursor-pointer">Flat</button>
-          </div>
-          <div id="chordEqGrid" class="grid grid-cols-5 gap-2 pt-2 border-t border-zinc-800/80"></div>
-        </section>
-      </main>
-
-      <!-- ==================== VIEW 3: MIX & ATMOSPHERE ==================== -->
-      <main id="mixPanel" class="hidden space-y-4">
+      <!-- ==================== VIEW 1: MIX & ATMOSPHERE ==================== -->
+      <div id="mixPanel" role="tabpanel" aria-labelledby="tabMixBtn" class="space-y-4">
         <!-- Sound Shaping / Mix EQ Card -->
         <section class="rounded-2xl bg-surface-900 border border-zinc-800/90 p-4 space-y-3.5">
           <div class="flex items-center justify-between">
@@ -992,7 +968,7 @@ video{max-width:100%;height:auto;}
             </select>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-3.5">
+          <div class="mix-grid grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-3.5">
             <div class="space-y-1.5">
               <label for="lowCutSlider" class="text-[11px] text-zinc-400 flex justify-between">
                 <span>Low Cut (Bass Clarity)</span>
@@ -1055,8 +1031,54 @@ video{max-width:100%;height:auto;}
 
 
         <p class="text-[11px] text-zinc-500 text-center">Recordings: rain by <a class="underline" href="https://freesound.org/people/alex36917/sounds/524605/" target="_blank" rel="noopener">alex36917</a> and ocean by <a class="underline" href="https://freesound.org/people/Luftrum/sounds/48412/" target="_blank" rel="noopener">Luftrum</a>, both edited, <a class="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
-      </main>
+      </div>
 
+      <!-- ==================== VIEW 2: EQ ==================== -->
+      <div id="eqPanel" role="tabpanel" aria-labelledby="tabEqBtn" class="hidden">
+        <section class="eq-pair rounded-2xl bg-surface-900 border border-zinc-800/90 p-4">
+          <div class="min-w-0 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs uppercase tracking-wider font-medium text-zinc-400">Drone EQ</span>
+              <button id="resetDroneEqBtn" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-medium bg-surface-950 hover:bg-surface-850 border border-zinc-800 text-zinc-400 hover:text-zinc-200 cursor-pointer">Flat</button>
+            </div>
+            <div id="droneEqGrid" class="grid grid-cols-5 gap-2 pt-2 border-t border-zinc-800/80"></div>
+          </div>
+          <div class="min-w-0 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs uppercase tracking-wider font-medium text-zinc-400">Chord EQ</span>
+              <button id="resetChordEqBtn" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-medium bg-surface-950 hover:bg-surface-850 border border-zinc-800 text-zinc-400 hover:text-zinc-200 cursor-pointer">Flat</button>
+            </div>
+            <div id="chordEqGrid" class="grid grid-cols-5 gap-2 pt-2 border-t border-zinc-800/80"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ==================== VIEW 3: SONGS ==================== -->
+      <div id="songsPanel" role="tabpanel" aria-labelledby="tabSongsBtn" class="hidden">
+        <section class="rounded-2xl bg-surface-900 border border-zinc-800/90 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs uppercase tracking-wider font-medium text-zinc-400">Setlist</span>
+            <label class="flex items-center gap-2 text-[11px] text-zinc-400">
+              <span>Crossfade</span>
+              <select id="crossfadeSelect" class="bg-surface-950 border border-zinc-800 rounded-lg px-2 py-1.5 text-xs font-medium text-zinc-200 cursor-pointer">
+                <option value="2">2 s</option>
+                <option value="4" selected>4 s</option>
+                <option value="8">8 s</option>
+                <option value="12">12 s</option>
+              </select>
+            </label>
+          </div>
+
+          <p class="text-[11px] text-zinc-400">Tap a song to load its settings.</p>
+          <div id="setlistItems" class="space-y-1.5"></div>
+
+          <div class="flex gap-2 pt-2 border-t border-zinc-800/80">
+            <input id="songTitleInput" type="text" placeholder="Name this sound to add a song" class="flex-1 min-w-0 bg-surface-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500/60" />
+            <button id="addSongBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-surface-850 hover:bg-surface-800 border border-zinc-700 text-zinc-200 cursor-pointer">Save</button>
+          </div>
+          <p class="text-[11px] text-zinc-500">Each song saves its key, sounds, levels and chord setup.</p>
+        </section>
+      </div>
     </div>
 
     <p class="text-[11px] text-zinc-600 text-center pb-2">Tip: For live gigs, connect via cable/DI box instead of Bluetooth to avoid wireless latency.</p>
@@ -1249,14 +1271,13 @@ video{max-width:100%;height:auto;}
       const stageLockBtn = document.getElementById('stageLockBtn');
       const stageLockIcon = document.getElementById('stageLockIcon');
       const stageLockLabel = document.getElementById('stageLockLabel');
-      const lockableArea = document.getElementById('lockableArea');
+      const lockables = document.querySelectorAll('.lockable');
 
-      const tabStageBtn = document.getElementById('tabStageBtn');
-      const tabChordsBtn = document.getElementById('tabChordsBtn');
-      const tabMixBtn = document.getElementById('tabMixBtn');
-      const stagePanel = document.getElementById('stagePanel');
-      const chordsPanel = document.getElementById('chordsPanel');
-      const mixPanel = document.getElementById('mixPanel');
+      const tabs = [
+        [document.getElementById('tabMixBtn'), document.getElementById('mixPanel')],
+        [document.getElementById('tabEqBtn'), document.getElementById('eqPanel')],
+        [document.getElementById('tabSongsBtn'), document.getElementById('songsPanel')],
+      ];
 
       const liveKeyBadge = document.getElementById('liveKeyBadge');
       const liveModeLabel = document.getElementById('liveModeLabel');
@@ -1333,8 +1354,6 @@ video{max-width:100%;height:auto;}
 
       const chordVoiceSelect = document.getElementById('chordVoiceSelect');
       // The Chords tab shows the same Chord Sound menu, so it takes its list from the first one.
-      const chordVoiceSelectPads = document.getElementById('chordVoiceSelectPads');
-      chordVoiceSelectPads.innerHTML = chordVoiceSelect.innerHTML;
       const droneEqGrid = document.getElementById('droneEqGrid');
       const resetDroneEqBtn = document.getElementById('resetDroneEqBtn');
       const chordEqGrid = document.getElementById('chordEqGrid');
@@ -1461,29 +1480,25 @@ video{max-width:100%;height:auto;}
         droneOctBtns.forEach((b) => {
           const active = parseInt(b.dataset.oct, 10) === droneOctave;
           b.className = active
-            ? 'drone-oct-btn py-1.5 rounded-lg font-mono text-xs font-semibold bg-emerald-500 text-zinc-950 border border-emerald-400 cursor-pointer'
-            : 'drone-oct-btn py-1.5 rounded-lg font-mono text-xs font-semibold bg-surface-950 hover:bg-surface-850 border border-zinc-800 text-zinc-400 cursor-pointer';
+            ? 'drone-oct-btn h-9 rounded-lg font-mono text-xs font-semibold bg-emerald-500 text-zinc-950 border border-emerald-400 cursor-pointer'
+            : 'drone-oct-btn h-9 rounded-lg font-mono text-xs font-semibold bg-surface-900 hover:bg-surface-850 border border-zinc-800 text-zinc-400 cursor-pointer';
         });
         chordOctBtns.forEach((b) => {
           const active = parseInt(b.dataset.oct, 10) === chordOctave;
           b.className = active
-            ? 'chord-oct-btn py-1.5 rounded-lg font-mono text-xs font-semibold bg-emerald-500 text-zinc-950 border border-emerald-400 cursor-pointer'
-            : 'chord-oct-btn py-1.5 rounded-lg font-mono text-xs font-semibold bg-surface-950 hover:bg-surface-850 border border-zinc-800 text-zinc-400 cursor-pointer';
+            ? 'chord-oct-btn h-9 rounded-lg font-mono text-xs font-semibold bg-emerald-500 text-zinc-950 border border-emerald-400 cursor-pointer'
+            : 'chord-oct-btn h-9 rounded-lg font-mono text-xs font-semibold bg-surface-900 hover:bg-surface-850 border border-zinc-800 text-zinc-400 cursor-pointer';
         });
       }
 
       scaleSelect.value = scale;
       fadeOutSelect.value = String(fadeOutSec);
       crossfadeSelect.value = String(crossfadeSec);
-      function showChordVoice() {
-        chordVoiceSelect.value = chordVoice;
-        chordVoiceSelectPads.value = chordVoice;
-      }
       function formatDb(v) {
         return `${v > 0 ? '+' : ''}${Number(v).toFixed(1).replace(/\.0$/, '')} dB`;
       }
       droneVoiceSelect.value = droneVoice;
-      showChordVoice();
+      chordVoiceSelect.value = chordVoice;
       renderOctaveButtons();
       chordVolSlider.value = String(chordVol);
       chordVolVal.textContent = `${Math.round(chordVol * 100)}%`;
@@ -2760,20 +2775,20 @@ video{max-width:100%;height:auto;}
         if (dronePlaying) {
           fadeBtnLabel.textContent = 'Drone Out';
           fadeBtnIcon.setAttribute('data-lucide', 'volume-x');
-          fadeToggleBtn.className = 'shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-all cursor-pointer min-w-[104px]';
+          fadeToggleBtn.className = 'inline-flex items-center justify-center gap-1.5 h-10 px-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-all cursor-pointer';
         } else {
           fadeBtnLabel.textContent = 'Drone In';
           fadeBtnIcon.setAttribute('data-lucide', 'play');
-          fadeToggleBtn.className = 'shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition-all cursor-pointer min-w-[104px]';
+          fadeToggleBtn.className = 'inline-flex items-center justify-center gap-1.5 h-10 px-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition-all cursor-pointer';
         }
         if (activePadIdx >= 0) {
           chordFadeLabel.textContent = 'Chord Out';
           chordFadeIcon.setAttribute('data-lucide', 'volume-x');
-          chordFadeBtn.className = 'shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-all cursor-pointer min-w-[104px]';
+          chordFadeBtn.className = 'inline-flex items-center justify-center gap-1.5 h-10 px-2 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-all cursor-pointer';
         } else {
           chordFadeLabel.textContent = 'Chord In';
           chordFadeIcon.setAttribute('data-lucide', 'music-2');
-          chordFadeBtn.className = 'shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-surface-850 hover:bg-surface-800 border border-zinc-700 text-zinc-200 transition-all cursor-pointer min-w-[104px]';
+          chordFadeBtn.className = 'inline-flex items-center justify-center gap-1.5 h-10 px-2 rounded-xl text-xs font-semibold bg-surface-850 hover:bg-surface-800 border border-zinc-700 text-zinc-200 transition-all cursor-pointer';
         }
         if (window.lucide) lucide.createIcons();
       }
@@ -2808,8 +2823,8 @@ video{max-width:100%;height:auto;}
           const active = idx === rootIdx;
           const hasLoop = !!customBuffers[idx];
           btn.className = active
-            ? 'py-3 rounded-xl font-mono text-sm font-bold bg-emerald-500 text-zinc-950 shadow-sm cursor-pointer relative'
-            : 'py-3 rounded-xl font-mono text-sm font-semibold bg-surface-950 hover:bg-surface-850 text-zinc-300 border border-zinc-800 cursor-pointer relative';
+            ? 'h-11 rounded-xl font-mono text-sm font-bold bg-emerald-500 text-zinc-950 shadow-sm cursor-pointer relative'
+            : 'h-11 rounded-xl font-mono text-sm font-semibold bg-surface-900 hover:bg-surface-850 text-zinc-300 border border-zinc-800 cursor-pointer relative';
           btn.innerHTML = `${n}${hasLoop ? '<span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-amber-400"></span>' : ''}`;
           btn.addEventListener('click', () => {
             rootIdx = idx;
@@ -2832,12 +2847,13 @@ video{max-width:100%;height:auto;}
           const btn = document.createElement('button');
           btn.type = 'button';
           const isActive = c.idx === activePadIdx;
-          btn.className = `pad-btn rounded-2xl border p-4 text-left flex flex-col justify-between min-h-[88px] cursor-pointer ${
-            isActive ? 'pad-active' : 'bg-surface-950 hover:bg-surface-850 border-zinc-800'
+          btn.className = `pad-btn rounded-xl border min-w-0 min-h-[60px] px-0.5 py-1 flex flex-col items-center justify-center text-center cursor-pointer ${
+            isActive ? 'pad-active' : 'bg-surface-900 hover:bg-surface-850 border-zinc-800'
           }`;
+          // Long names may wrap, but only between their parts.
           btn.innerHTML = `
             <span class="font-mono text-[11px] ${isActive ? 'text-emerald-300 font-semibold' : 'text-zinc-500'}">${c.num}</span>
-            <span class="font-mono font-bold text-lg text-white mt-2">${c.name}</span>
+            <span class="font-mono font-bold text-[13px] leading-tight text-white mt-0.5">${c.name.replace(/\/|sus|maj|add|[#♭]\d/g, '<wbr>$&')}</span>
           `;
           btn.addEventListener('pointerdown', (e) => {
             e.preventDefault();
@@ -2912,7 +2928,7 @@ video{max-width:100%;height:auto;}
         modRateVal.textContent = `${modRate.toFixed(2)} Hz`;
         scaleSelect.value = scale;
         droneVoiceSelect.value = droneVoice;
-        showChordVoice();
+        chordVoiceSelect.value = chordVoice;
         voicingSelect.value = voicing;
         textureSelect.value = texMode;
         renderOctaveButtons();
@@ -2925,8 +2941,8 @@ video{max-width:100%;height:auto;}
       function renderLayers() {
         layerBtns.forEach((btn) => {
           btn.className = layers[btn.dataset.layer]
-            ? 'layer-btn py-2 rounded-lg text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 cursor-pointer'
-            : 'layer-btn py-2 rounded-lg text-[11px] font-medium bg-surface-950 text-zinc-400 border border-zinc-800 cursor-pointer';
+            ? 'layer-btn h-9 rounded-lg text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 cursor-pointer'
+            : 'layer-btn h-9 rounded-lg text-[11px] font-medium bg-surface-900 text-zinc-400 border border-zinc-800 cursor-pointer';
         });
       }
 
@@ -3127,20 +3143,17 @@ video{max-width:100%;height:auto;}
       }
 
       // ==================== EVENTS ====================
-      function setActiveTab(tab) {
-        stagePanel.classList.toggle('hidden', tab !== 'drone');
-        chordsPanel.classList.toggle('hidden', tab !== 'chords');
-        mixPanel.classList.toggle('hidden', tab !== 'mix');
+      function setActiveTab(active) {
         const activeCls = 'py-2 rounded-lg text-xs sm:text-sm font-semibold bg-surface-800 text-white transition-colors cursor-pointer';
         const idleCls = 'py-2 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer';
-        tabStageBtn.className = tab === 'drone' ? activeCls : idleCls;
-        tabChordsBtn.className = tab === 'chords' ? activeCls : idleCls;
-        tabMixBtn.className = tab === 'mix' ? activeCls : idleCls;
+        tabs.forEach(([btn, panel]) => {
+          panel.classList.toggle('hidden', btn !== active);
+          btn.className = btn === active ? activeCls : idleCls;
+          btn.setAttribute('aria-selected', String(btn === active));
+        });
       }
 
-      tabStageBtn.addEventListener('click', () => setActiveTab('drone'));
-      tabChordsBtn.addEventListener('click', () => setActiveTab('chords'));
-      tabMixBtn.addEventListener('click', () => setActiveTab('mix'));
+      tabs.forEach(([btn]) => btn.addEventListener('click', () => setActiveTab(btn)));
 
       // Keep phone screen awake
       wakeLockBtn.addEventListener('click', async () => {
@@ -3164,7 +3177,7 @@ video{max-width:100%;height:auto;}
       // Stage lock (locks accidental key changes while leaving Volume/Tone live!)
       stageLockBtn.addEventListener('click', () => {
         stageLocked = !stageLocked;
-        lockableArea.classList.toggle('locked-section', stageLocked);
+        lockables.forEach((el) => el.classList.toggle('locked-section', stageLocked));
         stageLockIcon.setAttribute('data-lucide', stageLocked ? 'lock' : 'unlock');
         stageLockLabel.textContent = stageLocked ? 'Locked' : 'Lock';
         stageLockBtn.className = stageLocked
@@ -3351,8 +3364,8 @@ video{max-width:100%;height:auto;}
         holdMode = !holdMode;
         holdToggleBtn.textContent = `Hold: ${holdMode ? 'On' : 'Off'}`;
         holdToggleBtn.className = holdMode
-          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 cursor-pointer'
-          : 'px-3 py-1.5 rounded-lg text-xs font-medium bg-surface-850 text-zinc-400 border border-zinc-800 cursor-pointer';
+          ? 'shrink-0 h-9 px-2.5 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 cursor-pointer'
+          : 'shrink-0 h-9 px-2.5 rounded-lg text-xs font-medium bg-surface-850 text-zinc-400 border border-zinc-800 cursor-pointer';
         renderPads();
       });
 
@@ -3387,14 +3400,14 @@ video{max-width:100%;height:auto;}
           valSpan.textContent = `${gainsArr[i] > 0 ? '+' : ''}${gainsArr[i]}`;
 
           const wrap = document.createElement('div');
-          wrap.className = 'h-24 flex items-center justify-center';
+          wrap.className = 'eq-slot';
           const slider = document.createElement('input');
           slider.type = 'range';
           slider.min = '-12';
           slider.max = '12';
           slider.step = '0.5';
           slider.value = String(gainsArr[i]);
-          slider.className = 'sub-fader w-20 -rotate-90 origin-center';
+          slider.className = 'sub-fader eq-fader';
           slider.setAttribute('aria-label', `${isDrone ? 'Drone' : 'Chord'} EQ ${band.label} Hz`);
           slider.addEventListener('input', () => {
             const v = parseFloat(slider.value);
@@ -3417,14 +3430,11 @@ video{max-width:100%;height:auto;}
         });
       }
 
-      [chordVoiceSelect, chordVoiceSelectPads].forEach((select) => {
-        select.addEventListener('change', () => {
-          chordVoice = select.value;
-          showChordVoice();
-          saveState();
-          prepareSounds();
-          refreshChord();
-        });
+      chordVoiceSelect.addEventListener('change', () => {
+        chordVoice = chordVoiceSelect.value;
+        saveState();
+        prepareSounds();
+        refreshChord();
       });
 
       resetDroneEqBtn.addEventListener('click', () => {

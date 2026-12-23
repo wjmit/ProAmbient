@@ -1,10 +1,9 @@
-// Checks that the Chord Sound menus on the Drone and Chords tabs act as one control.
+// Checks the Chord Sound menu beside the chord fader.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { HOME, answer } = require('./site');
 
-const MENUS = ['chordVoiceSelect', 'chordVoiceSelectPads'];
 let browser;
 test.before(async () => { browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); });
 test.after(() => browser.close());
@@ -24,72 +23,58 @@ async function open(t, width = 390) {
     };
   });
   await page.goto(HOME);
-  await page.click('#tabChordsBtn');
   return page;
 }
-const values = (page) => page.evaluate((ids) => ids.map((id) => document.getElementById(id).value), MENUS);
+const value = (page) => page.inputValue('#chordVoiceSelect');
 
 // Holds the first chord, picks a sound, and returns the oscillators that change started.
-async function changeWhileHeld(page, id, sound) {
+async function changeWhileHeld(page, sound) {
   await page.evaluate(() => { window.started = []; });
-  await page.evaluate(([menu, value]) => {
-    const el = document.getElementById(menu);
-    el.value = value;
+  await page.evaluate((sound) => {
+    const el = document.getElementById('chordVoiceSelect');
+    el.value = sound;
     el.dispatchEvent(new Event('change'));
-  }, [id, sound]);
+  }, sound);
   return page.evaluate(() => window.started.slice().sort());
 }
 
-test('both menus offer the same sounds', async (t) => {
+test('it offers the same sounds as the Drone Sound menu', async (t) => {
   const page = await open(t);
-  const [drone, chords] = await page.evaluate((ids) => ids.map((id) => [...document.getElementById(id).options].map((o) => `${o.value} ${o.text}`)), MENUS);
+  const [drone, chords] = await page.evaluate(() => ['droneVoiceSelect', 'chordVoiceSelect'].map((id) => [...document.getElementById(id).options].map((o) => `${o.value} ${o.text}`)));
   assert.equal(drone.length, 11);
   assert.deepEqual(chords, drone);
 });
 
-test('either menu changes the other, and the choice is remembered', async (t) => {
+test('the choice is remembered', async (t) => {
   const page = await open(t);
-  await page.selectOption('#chordVoiceSelectPads', 'organ');
-  assert.deepEqual(await values(page), ['organ', 'organ']);
+  await page.selectOption('#chordVoiceSelect', 'organ');
   await page.reload();
-  assert.deepEqual(await values(page), ['organ', 'organ']);
-  await page.selectOption('#chordVoiceSelect', 'choir');
-  assert.deepEqual(await values(page), ['choir', 'choir']);
+  assert.equal(await value(page), 'organ');
 });
 
-test('a held chord switches to the new sound from either menu', async (t) => {
+test('a held chord switches to the new sound', async (t) => {
   const page = await open(t);
   await page.click('#padGrid button');
-  const fromChords = await changeWhileHeld(page, 'chordVoiceSelectPads', 'organ');
-  const warm = await changeWhileHeld(page, 'chordVoiceSelect', 'warm');
-  const fromDrone = await changeWhileHeld(page, 'chordVoiceSelect', 'organ');
-  assert.ok(fromChords.length > 0, 'the chord is replayed');
-  assert.deepEqual(fromChords, fromDrone);
-  assert.notDeepEqual(fromChords, warm);
+  const organ = await changeWhileHeld(page, 'organ');
+  const warm = await changeWhileHeld(page, 'warm');
+  assert.ok(organ.length > 0, 'the chord is replayed');
+  assert.notDeepEqual(organ, warm);
 });
 
 test('changing the sound with no chord held plays nothing', async (t) => {
   const page = await open(t);
-  assert.deepEqual(await changeWhileHeld(page, 'chordVoiceSelectPads', 'organ'), []);
+  assert.deepEqual(await changeWhileHeld(page, 'organ'), []);
 });
 
-for (const width of [320, 390, 755]) {
-  test(`the Chords tab fits at ${width} px`, async (t) => {
-    const page = await open(t, width);
-    assert.ok(await page.isVisible('#chordVoiceSelectPads'));
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
-  });
-}
-
-test('loading a song shows its chord sound in both menus', async (t) => {
+test('loading a song shows its chord sound', async (t) => {
   const page = await open(t);
-  await page.selectOption('#chordVoiceSelectPads', 'organ');
+  await page.selectOption('#chordVoiceSelect', 'organ');
   await page.evaluate(() => {
     document.getElementById('songTitleInput').value = 'Organ Song';
     document.getElementById('addSongBtn').click();
   });
-  await page.selectOption('#chordVoiceSelectPads', 'choir');
-  await page.click('#tabStageBtn');
-  await page.getByText('Organ Song', { exact: true }).last().click();
-  assert.deepEqual(await values(page), ['organ', 'organ']);
+  await page.selectOption('#chordVoiceSelect', 'choir');
+  await page.click('#tabSongsBtn');
+  await page.locator('#setlistItems').getByText('Organ Song', { exact: true }).click();
+  assert.equal(await value(page), 'organ');
 });

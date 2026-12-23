@@ -48,7 +48,7 @@ async function looksRight(page) {
       icons: document.querySelectorAll('svg[data-lucide] > *').length,
       stop: style(document.getElementById('stopAllBtn')).borderTopLeftRadius,
       play: style(document.getElementById('fadeToggleBtn')).backgroundColor,
-      hidden: style(document.getElementById('mixPanel')).display,
+      hidden: style(document.getElementById('eqPanel')).display,
     };
   });
   assert.deepEqual(seen.fonts, ['Inter', 'JetBrains Mono']);
