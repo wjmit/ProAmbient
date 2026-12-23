@@ -4,6 +4,9 @@
 const PREFIX = 'pro-live-pad-';
 const CACHE = PREFIX + '1';
 const FILES = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
+// Recordings never change under the same name, so each is fetched once and then kept.
+const SOUNDS = [36, 40, 43, 47, 50, 53, 57, 60, 64, 67, 71, 75, 79, 83].map((n) => `sounds/strings-${n}.mp3`)
+  .concat(['rain', 'waves', 'wind'].map((n) => `sounds/tex-${n}.mp3`));
 const urlOf = (file) => new URL(file, self.registration.scope).href;
 
 async function save(file) {
@@ -11,12 +14,19 @@ async function save(file) {
   // Never replace a good copy with an error page or a Wi-Fi sign-in page.
   if (!response.ok || response.redirected) throw new Error(`${file}: ${response.status}`);
   if (file === './' && !(await response.clone().text()).includes('<title>Pro Live Pad')) throw new Error('not the app');
+  if (SOUNDS.includes(file) && !(response.headers.get('content-type') || '').startsWith('audio/')) throw new Error(`${file}: not a sound`);
   await (await caches.open(CACHE)).put(urlOf(file), response);
+}
+
+// A missing recording must not stop the app itself from being saved; it is tried again next time.
+async function saveMissingSounds() {
+  const cache = await caches.open(CACHE);
+  await Promise.allSettled(SOUNDS.map(async (file) => (await cache.match(urlOf(file))) || save(file)));
 }
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
-  event.waitUntil(Promise.all(FILES.map(save)));
+  event.waitUntil(Promise.all(FILES.map(save)).then(saveMissingSounds));
 });
 
 self.addEventListener('activate', (event) => {
@@ -29,9 +39,9 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = event.request.url.split(/[?#]/)[0];
-  const file = url === urlOf('index.html') ? './' : FILES.find((f) => urlOf(f) === url);
+  const file = url === urlOf('index.html') ? './' : [...FILES, ...SOUNDS].find((f) => urlOf(f) === url);
   if (!file) return;
-  if (file === './') event.waitUntil(Promise.allSettled(FILES.map(save)));
+  if (file === './') event.waitUntil(Promise.allSettled(FILES.map(save)).then(saveMissingSounds));
   event.respondWith(caches.open(CACHE)
     .then((cache) => cache.match(urlOf(file)))
     .then((saved) => saved || fetch(event.request)));

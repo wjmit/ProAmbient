@@ -474,6 +474,7 @@ video{max-width:100%;height:auto;}
 .text-zinc-500{--tw-text-opacity:1;color:rgb(113 113 122 / var(--tw-text-opacity, 1));}
 .text-zinc-600{--tw-text-opacity:1;color:rgb(82 82 91 / var(--tw-text-opacity, 1));}
 .text-zinc-950{--tw-text-opacity:1;color:rgb(9 9 11 / var(--tw-text-opacity, 1));}
+.underline{text-decoration-line:underline;}
 .antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;}
 .placeholder-zinc-500::placeholder{--tw-placeholder-opacity:1;color:rgb(113 113 122 / var(--tw-placeholder-opacity, 1));}
 .opacity-40{opacity:0.4;}
@@ -564,7 +565,7 @@ video{max-width:100%;height:auto;}
           <i data-lucide="waves" class="w-5 h-5"></i>
         </div>
         <div>
-          <h1 class="text-sm sm:text-base font-semibold tracking-tight leading-tight text-white">Pro Live Pad <span id="appVersion" class="ml-1 font-mono text-[10px] font-medium text-zinc-400">v1.3</span></h1>
+          <h1 class="text-sm sm:text-base font-semibold tracking-tight leading-tight text-white">Pro Live Pad <span id="appVersion" class="ml-1 font-mono text-[10px] font-medium text-zinc-400">v1.4</span></h1>
           <div class="flex items-center gap-1.5 text-[11px] text-zinc-400">
             <span id="statusDot" class="relative w-2 h-2 rounded-full bg-zinc-600 inline-block"></span>
             <span id="statusText">Standby</span>
@@ -812,12 +813,9 @@ video{max-width:100%;height:auto;}
                 <option value="choir">Airy Choir</option>
                 <option value="organ">Deep Organ</option>
                 <option value="strings">Real Strings</option>
-                <option value="aah">Choir Aah</option>
-                <option value="ooh">Choir Ooh</option>
                 <option value="pipe">Pipe Organ</option>
                 <option value="analog">Analog Ensemble</option>
                 <option value="glass">Glass Pad</option>
-                <option value="bloom">Slow Bloom</option>
               </select>
             </div>
             <div class="space-y-1">
@@ -829,12 +827,9 @@ video{max-width:100%;height:auto;}
                 <option value="choir">Airy Choir</option>
                 <option value="organ">Deep Organ</option>
                 <option value="strings">Real Strings</option>
-                <option value="aah">Choir Aah</option>
-                <option value="ooh">Choir Ooh</option>
                 <option value="pipe">Pipe Organ</option>
                 <option value="analog">Analog Ensemble</option>
                 <option value="glass">Glass Pad</option>
-                <option value="bloom">Slow Bloom</option>
               </select>
             </div>
           </div>
@@ -945,11 +940,7 @@ video{max-width:100%;height:auto;}
               <option value="night">Night Crickets</option>
               <option value="tex-rain">Real Rain</option>
               <option value="tex-waves">Real Ocean Waves</option>
-              <option value="tex-stream">Real Stream</option>
               <option value="tex-wind">Real Wind</option>
-              <option value="tex-birds">Real Birdsong</option>
-              <option value="tex-night">Real Summer Night</option>
-              <option value="tex-fireplace">Real Fireplace</option>
             </select>
           </div>
 
@@ -1015,6 +1006,7 @@ video{max-width:100%;height:auto;}
         </section>
 
 
+        <p class="text-[11px] text-zinc-500 text-center">Recordings: rain by <a class="underline" href="https://freesound.org/people/alex36917/sounds/524605/" target="_blank" rel="noopener">alex36917</a> and ocean by <a class="underline" href="https://freesound.org/people/Luftrum/sounds/48412/" target="_blank" rel="noopener">Luftrum</a>, both edited, <a class="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
       </main>
 
     </div>
@@ -1506,8 +1498,8 @@ video{max-width:100%;height:auto;}
       let texLfo = null;
       let texLfoGain = null;
 
-      // Matched by measured loudness; birdsong and crickets sit lower because high sounds cut through.
-      const REAL_TEXTURE_GAIN = { 'tex-birds': 0.4, 'tex-night': 0.6, 'tex-wind': 1.3 };
+      // Matched by measured loudness
+      const REAL_TEXTURE_GAIN = { 'tex-wind': 1.3 };
       function texSliderToGain(val, mode) {
         if (val <= 0.001) return 0;
         // Exponential / log-like curve for whisper-fine control at low levels
@@ -1872,31 +1864,18 @@ video{max-width:100%;height:auto;}
       // Building a note takes a moment on a phone, so it happens in a background worker.
       // PadMaker must not use anything outside itself, because its text is handed to the worker.
       const PAD_RATE = 32000;
-      const PAD_GAINS = { aah: 2, ooh: 1.6, pipe: 1.6, analog: 1.45, glass: 2, bloom: 1.6 }; // matched by measured loudness
+      const PAD_GAINS = { pipe: 1.6, analog: 1.45, glass: 2 }; // matched by measured loudness
       function PadMaker(PAD_RATE) {
         const PAD_SIZE = 1 << 18;
-        const mix = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
-        // Voice resonances as [Hz low voice, Hz high voice, level low, level high, width]
-        const VOWELS = {
-          aah: [[650, 800, 1, 1, 130], [1080, 1150, 0.5, 0.5, 150], [2650, 2900, 0.3, 0.1, 260], [3250, 3900, 0.1, 0.08, 300]],
-          ooh: [[350, 400, 1, 1, 130], [650, 780, 0.22, 0.25, 160], [2700, 2800, 0.07, 0.04, 260]],
-        };
-        const vowel = (shape, midi) => (n, f) => shape.reduce((sum, [lo, hi, a, b, w]) => {
-          const t = (midi - 48) / 24;
-          return sum + mix(a, b, t) / (1 + ((f - mix(lo, hi, t)) / w) ** 2);
-        }, 0.4 * Math.exp(-f / 450));
         const soften = (f, cut) => 1 / (1 + (f / cut) ** 4);
         const stops = { 1: 1, 2: 0.55, 3: 0.22, 4: 0.34, 5: 0.06, 6: 0.1, 8: 0.16, 12: 0.03, 16: 0.04 };
         const bells = { 1: 1, 2: 0.4, 3: 0.1, 4: 0.3, 6: 0.09, 8: 0.12, 12: 0.03 };
         // level(n, hz): loudness of overtone n. spread: cents. core: share kept dead centre.
         // swell: how far each overtone rises and falls by itself. air: breath noise.
         const PADS = {
-          aah: { level: (m) => vowel(VOWELS.aah, m), spread: 7, core: 0.3, swell: 0.3, air: 0.012 },
-          ooh: { level: (m) => vowel(VOWELS.ooh, m), spread: 6, core: 0.35, swell: 0.3, air: 0.008 },
-          pipe: { level: () => (n) => stops[n] || 0, spread: 1.2, core: 0.9, swell: 0.08, air: 0.002 },
-          analog: { level: () => (n, f) => soften(f, 2600) / n, spread: 6, core: 0.3, swell: 0.25, air: 0 },
-          glass: { level: () => (n) => bells[n] || 0, spread: 2, core: 0.7, swell: 0.8, air: 0.003 },
-          bloom: { level: () => (n, f) => soften(f, 2200) / n ** 0.75, spread: 3, core: 0.6, swell: 1, air: 0 },
+          pipe: { level: (n) => stops[n] || 0, spread: 1.2, core: 0.9, swell: 0.08, air: 0.002 },
+          analog: { level: (n, f) => soften(f, 2600) / n, spread: 6, core: 0.3, swell: 0.25, air: 0 },
+          glass: { level: (n) => bells[n] || 0, spread: 2, core: 0.7, swell: 0.8, air: 0.003 },
         };
 
         let twiddle = null;
@@ -1940,8 +1919,7 @@ video{max-width:100%;height:auto;}
           const im = new Float64Array(PAD_SIZE);
           const binHz = PAD_RATE / PAD_SIZE;
           const base = Math.round((440 * 2 ** ((midi - 69) / 12)) / binHz); // whole number, so every overtone loops exactly
-          const level = pad.level(midi);
-          // Left goes in the real part and right in the imaginary part, so one transform makes both.
+            // Left goes in the real part and right in the imaginary part, so one transform makes both.
           const add = (bin, amp, phaseL, phaseR) => {
             if (bin < 1 || bin >= PAD_SIZE / 2) return;
             const lr = amp * Math.cos(phaseL), li = amp * Math.sin(phaseL);
@@ -1952,7 +1930,7 @@ video{max-width:100%;height:auto;}
           const turn = () => Math.random() * 2 * Math.PI;
           for (let n = 1; base * n * binHz < 11000; n++) {
             const hz = base * n * binHz;
-            const amp = level(n, hz);
+            const amp = pad.level(n, hz);
             if (amp < 0.0005) continue;
             // Steady centre, with a slow rise and fall of its own
             const phase = turn();
@@ -1974,7 +1952,7 @@ video{max-width:100%;height:auto;}
           }
           if (pad.air) {
             for (let bin = Math.round(250 / binHz); bin * binHz < 7000; bin++) {
-              add(bin, (pad.air / 8) * level(2, bin * binHz), turn(), turn());
+              add(bin, (pad.air / 8) * pad.level(2, bin * binHz), turn(), turn());
             }
           }
           inverseFft(re, im);
@@ -2064,25 +2042,26 @@ video{max-width:100%;height:auto;}
           src.start(Math.max(now, ctx.currentTime), from + Math.random() * length);
           voice.started = true;
         };
+        const generated = (sound) => padTable(sound, padNote(midi)).then(({ left, right, hz }) => {
+          if (voice.ended) return;
+          const buffer = ctx.createBuffer(2, left.length, PAD_RATE);
+          buffer.getChannelData(0).set(left);
+          buffer.getChannelData(1).set(right);
+          const rate = voice.hz / hz;
+          const cents = ctx.createGain();
+          cents.gain.value = (rate * Math.LN2) / 1200;
+          driftGain.connect(cents);
+          cents.connect(src.playbackRate);
+          begin(buffer, rate, 0, buffer.duration, PAD_GAINS[sound]);
+        });
         if (key === 'strings') {
           const note = stringNote(midi);
           loadRecording(`strings-${note}`).then((buffer) => {
-            // The players' own movement is already within about 3 cents, so no drift is added.
+            // The players' own movement is already within a few cents, so no drift is added.
             if (!voice.ended) begin(buffer, 2 ** ((midi - note) / 12), LOOP_LEAD / 2 + 0.03, STRING_LOOPS[note], STRINGS_GAIN);
-          }).catch(() => {});
+          }, () => generated('analog')); // never leave a note silent on stage
         } else {
-          padTable(key, padNote(midi)).then(({ left, right, hz }) => {
-            if (voice.ended) return;
-            const buffer = ctx.createBuffer(2, left.length, PAD_RATE);
-            buffer.getChannelData(0).set(left);
-            buffer.getChannelData(1).set(right);
-            const rate = voice.hz / hz;
-            const cents = ctx.createGain();
-            cents.gain.value = (rate * Math.LN2) / 1200;
-            driftGain.connect(cents);
-            cents.connect(src.playbackRate);
-            begin(buffer, rate, 0, buffer.duration, PAD_GAINS[key]);
-          });
+          generated(key);
         }
         return voice;
       }
@@ -2328,7 +2307,7 @@ video{max-width:100%;height:auto;}
       }
 
       // Loop lengths in seconds. Sources and licences are listed in sounds/CREDITS.md.
-      const TEXTURE_LOOPS = { 'tex-rain': 29.990023, 'tex-waves': 41.990023, 'tex-stream': 29.990023, 'tex-wind': 11.990023, 'tex-birds': 39.990023, 'tex-night': 35.990023, 'tex-fireplace': 20.99 };
+      const TEXTURE_LOOPS = { 'tex-rain': 29.990023, 'tex-waves': 41.990023, 'tex-wind': 11.990023 };
 
       function startTexture(type) {
         stopTexture();

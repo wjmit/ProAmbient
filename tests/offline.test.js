@@ -90,6 +90,25 @@ test('after one visit it opens and plays with no internet', async (t) => {
   }
 });
 
+test('recorded sounds are saved and play with no internet', async (t) => {
+  const site = await serve(t);
+  await firstVisit(site);
+  const count = () => site.page.evaluate(async () => (await (await caches.open('pro-live-pad-1')).keys()).filter((r) => r.url.endsWith('.mp3')).length);
+  assert.equal(await count(), 17);
+  site.mode = 'cut';
+  await site.context.setOffline(true);
+  await site.page.reload();
+  const played = await site.page.evaluate(async () => {
+    const names = [];
+    for (const n of ['strings-48', 'strings-36', 'strings-83', 'tex-waves']) {
+      const r = await fetch(`sounds/${n}.mp3`).catch(() => null);
+      if (r && r.ok) names.push(n, (await new AudioContext().decodeAudioData(await r.arrayBuffer())).duration > 5);
+    }
+    return names;
+  });
+  assert.deepEqual(played, ['strings-36', true, 'strings-83', true, 'tex-waves', true]);
+});
+
 test('a connection that never answers does not hold the app up', async (t) => {
   const site = await serve(t);
   await firstVisit(site);

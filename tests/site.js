@@ -4,7 +4,7 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const HOME = 'https://wjmit.github.io/ProAmbient/';
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
 
 function answer(route, base = HOME, edit = (html) => html) {
   const name = route.request().url().split(/[?#]/)[0].replace(base, '') || 'index.html';
