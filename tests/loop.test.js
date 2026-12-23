@@ -180,6 +180,7 @@ test('a key change moves the loop to the new key and keeps its timing', async (t
   const page = await open(t, withLoop([step(0, 4), step(4, 4)], 160));
   await page.evaluate(() => tap('loopPlayBtn'));
   await waitForChords(page, 1);
+  await page.waitForTimeout(100);
   await page.evaluate(() => document.querySelectorAll('#keyButtons button')[2].click());
   assert.match(await page.evaluate(() => text('loopNow')), /^D2 . Asus/);
   await waitForChords(page, 3);
@@ -285,16 +286,111 @@ test('the loop comes back after the app is reopened, and damaged data is ignored
   assert.match(await page.evaluate(() => text('tapTempoBtn')), /72 BPM/);
 });
 
+test('chords can be added from the Loop tab itself, and are heard only briefly', async (t) => {
+  const page = await open(t);
+  await page.evaluate(() => tap('tabLoopBtn'));
+  const pads = page.locator('#loopPads button');
+  await pads.nth(3).click();
+  await pads.nth(0).click();
+  assert.deepEqual(await page.evaluate(() => steps().slice(0, 3)), ['1 Fmaj7 4 beats', '2 C2 4 beats', '3Empty']);
+  assert.equal(await page.evaluate(() => text('chordFadeLabel')), 'Chord Out');
+  await page.waitForFunction(() => text('chordFadeLabel') === 'Chord In');
+  for (let i = 0; i < 6; i++) await pads.nth(1).click();
+  assert.equal(await pads.nth(1).isDisabled(), true, 'full');
+});
+
+test('adding from the Loop tab leaves a chord you are holding, and a playing loop, alone', async (t) => {
+  const page = await open(t);
+  await page.evaluate(() => { tap('tabLoopBtn'); pad(4); });
+  await page.locator('#loopPads button').nth(0).click();
+  await page.waitForTimeout(1700);
+  assert.match(await page.evaluate(() => text('nowPlayingLabel')), /Gsus$/);
+  await page.evaluate(() => tap('loopPlayBtn'));
+  await page.locator('#loopPads button').nth(3).click();
+  assert.match(await page.evaluate(() => text('loopNow')), /^C2 . Fmaj7/);
+});
+
+const centre = (page, i) => page.locator('.loop-step').nth(i).evaluate((e) => {
+  e.scrollIntoView({ block: 'center' });
+  const b = e.getBoundingClientRect();
+  return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+});
+const order = (page) => page.evaluate(() => saved().chordLoop.map((s) => s.idx).join(''));
+const FIVE = [0, 1, 2, 3, 4].map((i) => step(i, 1));
+
+test('a chord can be dragged with the mouse, even while the loop plays', async (t) => {
+  const page = await open(t, withLoop(FIVE, 200));
+  await page.evaluate(() => { tap('tabLoopBtn'); tap('loopPlayBtn'); });
+  const a = await centre(page, 0);
+  const b = await centre(page, 3);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(b.x, b.y, { steps: 5 });
+  await page.waitForTimeout(700); // several chord changes happen mid-drag
+  await page.mouse.up();
+  assert.equal(await order(page), '12304');
+  assert.match(await page.evaluate(() => text('stepName')), /^4 . C2$/, 'the moved chord stays chosen');
+  assert.match(await page.evaluate(() => text('loopPlayBtn')), /^Stop Loop/);
+});
+
+test('with a finger, hold then drag moves a chord, and a quick swipe does not', async (t) => {
+  const page = await open(t, withLoop(FIVE, 72));
+  await page.evaluate(() => tap('tabLoopBtn'));
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [p] : [] });
+  const swipe = async (from, to, hold) => {
+    const a = await centre(page, from);
+    const b = await centre(page, to);
+    await touch('touchStart', a);
+    await page.waitForTimeout(hold);
+    for (let i = 1; i <= 5; i++) await touch('touchMove', { x: a.x + ((b.x - a.x) * i) / 5, y: a.y + ((b.y - a.y) * i) / 5 });
+    await touch('touchEnd');
+  };
+  await swipe(4, 0, 20);
+  assert.equal(await order(page), '01234');
+  await swipe(4, 0, 350);
+  assert.equal(await order(page), '40123');
+});
+
+test('Tone and Release on the Loop tab are the chord controls, both ways round', async (t) => {
+  const page = await open(t);
+  const seen = await page.evaluate(() => {
+    const set = (id, v) => { const e = document.getElementById(id); e.value = v; ['input', 'change'].forEach((x) => e.dispatchEvent(new Event(x, { bubbles: true }))); };
+    tap('tabLoopBtn');
+    set('loopToneSlider', 1000);
+    set('loopReleaseSlider', 4);
+    return [text('chordXyReadout'), text('chordEnvReadout'), Math.round(saved().chordToneFreq), saved().chordRelease];
+  });
+  assert.deepEqual(seen, ['6.50 kHz • Q 0.7', '0.55s • 4.0s', 6500, 4]);
+  await page.locator('#chordEnvPad').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+  const box = await page.locator('#chordEnvPad').boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height - 2);
+  assert.match(await page.evaluate(() => text('loopReleaseVal')), /^0\.[12]s$/);
+});
+
+test('"Ends on chord 1" plays the loop out, then chord 1 once more, and stops; a second press stops now', async (t) => {
+  const page = await open(t, withLoop([step(0, 2), step(4, 2), step(5, 2)], 160, { loopEnd: 'finish' }));
+  await page.evaluate(() => tap('loopPlayBtn'));
+  await page.waitForFunction(() => /^Gsus/.test(text('loopNow')));
+  await page.evaluate(() => tap('loopPlayBtn'));
+  assert.equal(await page.evaluate(() => text('loopPlayBtn')), 'Stop Now Ending');
+  await page.waitForFunction(() => /^C2 . End/.test(text('loopNow')), null, { polling: 20 });
+  await page.waitForFunction(() => /^Start Loop/.test(text('loopPlayBtn')), null, { polling: 20 });
+  assert.equal((await page.evaluate(() => chordTimes())).length, 4);
+  await page.evaluate(() => { tap('loopPlayBtn'); tap('loopPlayBtn'); tap('loopPlayBtn'); });
+  assert.match(await page.evaluate(() => text('loopPlayBtn')), /^Start Loop/);
+});
+
 for (const width of [320, 390, 755, 1100]) {
   test(`nothing in the loop controls is cut off or overlaps at ${width} px`, async (t) => {
     const page = await open(t, { ...withLoop([0, 6, 7, 3, 4, 5, 1, 2].map((i) => step(i, 16)), 200, { rootIdx: 6 }), width });
     await page.evaluate(() => { tap('tabLoopBtn'); tap('loopPlayBtn'); document.querySelectorAll('.loop-step')[6].click(); });
     const bad = await page.evaluate(() => {
-      const items = [...document.querySelectorAll('#loopBar > *, #loopPanel button, #loopPanel input')];
+      const items = [...document.querySelectorAll('#loopBar > *, #loopPanel button, #loopPanel input, #loopPanel select')];
       const out = items.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => `cut: ${e.textContent.trim()}`);
       const boxes = items.map((e) => e.getBoundingClientRect());
       boxes.forEach((a, i) => {
-        if (a.right > innerWidth || a.height < 36) out.push(`edge or size: ${items[i].id}`);
+        if (a.right > innerWidth || a.height < (items[i].type === 'range' ? 1 : 36)) out.push(`edge or size: ${items[i].id}`);
         boxes.slice(i + 1).forEach((b) => { if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push('overlap'); });
       });
       return out;

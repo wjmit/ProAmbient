@@ -128,6 +128,9 @@
     .deck-top { display: grid; grid-template-columns: minmax(0, 1fr) 108px; gap: 12px 8px; align-items: end; margin-bottom: 12px; }
     .deck-fader { grid-column: 1 / -1; min-width: 0; }
     .deck-fader input.live-fader { display: block; margin-top: 12px; }
+    .loop-step { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .loop-dragging .loop-step { transition: transform .12s; }
+    .loop-dragging .loop-held { transition: none; z-index: 10; border-color: #6ee7b7; background: #141419; box-shadow: 0 8px 20px #000; cursor: grabbing; }
     .no-spin { appearance: textfield; -moz-appearance: textfield; }
     .no-spin::-webkit-inner-spin-button, .no-spin::-webkit-outer-spin-button { appearance: none; margin: 0; }
     .deck-boxes { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -328,6 +331,7 @@ video{max-width:100%;height:auto;}
 .top-1\.5{top:0.375rem;}
 .top-1\/2{top:50%;}
 .z-30{z-index:30;}
+.col-span-2{grid-column:span 2 / span 2;}
 .-mx-3\.5{margin-left:-0.875rem;margin-right:-0.875rem;}
 .mx-auto{margin-left:auto;margin-right:auto;}
 .mb-1{margin-bottom:0.25rem;}
@@ -396,6 +400,7 @@ video{max-width:100%;height:auto;}
 .select-none{user-select:none;}
 .resize{resize:both;}
 .grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr));}
+.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr));}
 .grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr));}
 .grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr));}
 .grid-cols-5{grid-template-columns:repeat(5, minmax(0, 1fr));}
@@ -403,6 +408,7 @@ video{max-width:100%;height:auto;}
 .grid-cols-\[1fr_1\.25fr_1fr_1fr\]{grid-template-columns:1fr 1.25fr 1fr 1fr;}
 .flex-col{flex-direction:column;}
 .flex-wrap{flex-wrap:wrap;}
+.items-end{align-items:flex-end;}
 .items-center{align-items:center;}
 .items-baseline{align-items:baseline;}
 .justify-center{justify-content:center;}
@@ -412,9 +418,12 @@ video{max-width:100%;height:auto;}
 .gap-2{gap:0.5rem;}
 .gap-2\.5{gap:0.625rem;}
 .gap-3{gap:0.75rem;}
+.gap-x-4{column-gap:1rem;}
 .gap-x-5{column-gap:1.25rem;}
+.gap-y-3{row-gap:0.75rem;}
 .gap-y-3\.5{row-gap:0.875rem;}
 .space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse));}
+.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse));}
 .space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse));}
 .space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse));}
 .space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse));}
@@ -488,6 +497,7 @@ video{max-width:100%;height:auto;}
 .pb-2{padding-bottom:0.5rem;}
 .pt-2{padding-top:0.5rem;}
 .pt-2\.5{padding-top:0.625rem;}
+.pt-3{padding-top:0.75rem;}
 .text-left{text-align:left;}
 .text-center{text-align:center;}
 .text-right{text-align:right;}
@@ -555,7 +565,7 @@ video{max-width:100%;height:auto;}
 .focus\:border-emerald-500\/60:focus{border-color:rgb(16 185 129 / 0.6);}
 .focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px;}
 .disabled\:opacity-40:disabled{opacity:0.4;}
-@media (min-width: 640px){.sm\:-mx-6{margin-left:-1.5rem;margin-right:-1.5rem;}.sm\:inline{display:inline;}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr));}.sm\:p-5{padding:1.25rem;}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem;}.sm\:py-6{padding-top:1.5rem;padding-bottom:1.5rem;}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem;}.sm\:text-base{font-size:1rem;line-height:1.5rem;}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem;}.sm\:text-xs{font-size:0.75rem;line-height:1rem;}}
+@media (min-width: 640px){.sm\:col-span-1{grid-column:span 1 / span 1;}.sm\:-mx-6{margin-left:-1.5rem;margin-right:-1.5rem;}.sm\:mb-1{margin-bottom:0.25rem;}.sm\:block{display:block;}.sm\:inline{display:inline;}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr));}.sm\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr));}.sm\:p-5{padding:1.25rem;}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem;}.sm\:py-6{padding-top:1.5rem;padding-bottom:1.5rem;}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem;}.sm\:text-base{font-size:1rem;line-height:1.5rem;}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem;}.sm\:text-xs{font-size:0.75rem;line-height:1rem;}}
 </style>
   <!-- end bundled styles -->
   <!-- bundled icons: made by tools/bundle.mjs, do not edit -->
@@ -1093,7 +1103,38 @@ video{max-width:100%;height:auto;}
             </div>
             <button id="addChordsBtn" type="button" class="ml-auto"></button>
           </div>
-          <p id="loopHint" class="text-[11px] text-zinc-400"></p>
+          <!-- Tone and Release are the chord controls from the boxes above, within reach of the loop -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3 items-end">
+            <div class="min-w-0 space-y-1.5">
+              <label for="loopToneSlider" class="text-[11px] text-zinc-400 flex justify-between gap-1">
+                <span>Tone</span>
+                <span id="loopToneVal" class="font-mono text-amber-300 tabular-nums"></span>
+              </label>
+              <input id="loopToneSlider" type="range" min="0" max="1000" step="1" autocomplete="off" class="sub-fader" />
+            </div>
+            <div class="min-w-0 space-y-1.5">
+              <label for="loopReleaseSlider" class="text-[11px] text-zinc-400 flex justify-between gap-1">
+                <span>Release</span>
+                <span id="loopReleaseVal" class="font-mono text-sky-300 tabular-nums"></span>
+              </label>
+              <input id="loopReleaseSlider" type="range" min="0.1" max="6" step="0.1" autocomplete="off" class="sub-fader" />
+            </div>
+            <label class="col-span-2 sm:col-span-1 min-w-0 flex sm:block items-center gap-2 text-[11px] text-zinc-400">
+              <span class="shrink-0 sm:block sm:mb-1">Stop Loop</span>
+              <select id="loopEndSelect" class="flex-1 min-w-0 w-full h-9 bg-surface-950 border border-zinc-800 rounded-lg px-2 text-xs font-medium text-zinc-200 cursor-pointer">
+                <option value="now" selected>Stops right away</option>
+                <option value="finish">Ends on chord 1</option>
+              </select>
+            </label>
+          </div>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2 text-[11px] text-zinc-400">
+              <span>Tap a chord to add it</span>
+              <span id="loopUsed" class="tabular-nums whitespace-nowrap"></span>
+            </div>
+            <div id="loopPads" class="grid grid-cols-4 gap-2"></div>
+          </div>
+          <p id="loopHint" class="text-[11px] text-zinc-400 pt-3 border-t border-zinc-800/80"></p>
           <div id="loopStepsEl" class="grid grid-cols-4 gap-2"></div>
           <div id="stepEditor" class="hidden flex flex-wrap items-center gap-2 rounded-xl border border-emerald-500/40 p-2.5">
             <span id="stepName" class="font-mono text-xs font-bold text-white"></span>
@@ -1433,6 +1474,13 @@ video{max-width:100%;height:auto;}
       const bpmUpBtn = document.getElementById('bpmUpBtn');
       const addChordsBtn = document.getElementById('addChordsBtn');
       const loopHint = document.getElementById('loopHint');
+      const loopToneSlider = document.getElementById('loopToneSlider');
+      const loopToneVal = document.getElementById('loopToneVal');
+      const loopReleaseSlider = document.getElementById('loopReleaseSlider');
+      const loopReleaseVal = document.getElementById('loopReleaseVal');
+      const loopEndSelect = document.getElementById('loopEndSelect');
+      const loopUsed = document.getElementById('loopUsed');
+      const loopPads = document.getElementById('loopPads');
       const loopStepsEl = document.getElementById('loopStepsEl');
       const stepEditor = document.getElementById('stepEditor');
       const stepName = document.getElementById('stepName');
@@ -1508,7 +1556,10 @@ video{max-width:100%;height:auto;}
       let loopRun = null; // set while the loop plays
       let loopSel = -1; // the chord being edited
       let addingChords = false;
+      let loopEnd = 'now'; // or 'finish': play to the end, then chord 1 once more, and fade
       let taps = [];
+      let stepPress = null; // a finger or mouse button down on a chord in the loop
+      let dragEnded = -1000;
       const validLoop = (list) => (Array.isArray(list) ? list : []).filter((s) => s && CHORD_DEFS.major[s.voicing]
         && Number.isInteger(s.idx) && s.idx >= 0 && s.idx < 8 && Number.isInteger(s.beats) && s.beats >= 1 && s.beats <= 16).slice(0, LOOP_MAX);
       let activeSongIdx = -1;
@@ -1535,6 +1586,7 @@ video{max-width:100%;height:auto;}
         if ([5, 10, 20, 30].includes(saved.fadeOutSec)) fadeOutSec = saved.fadeOutSec;
         if ([2, 4, 8, 12].includes(saved.crossfadeSec)) crossfadeSec = saved.crossfadeSec;
         chordLoop = validLoop(saved.chordLoop);
+        if (saved.loopEnd === 'finish') loopEnd = 'finish';
         if (typeof saved.loopBpm === 'number') loopBpm = Math.max(40, Math.min(200, Math.round(saved.loopBpm)));
         if (typeof saved.fadeTime === 'number') fadeTime = saved.fadeTime;
         if (typeof saved.droneAttack === 'number') droneAttack = saved.droneAttack;
@@ -1616,7 +1668,7 @@ video{max-width:100%;height:auto;}
             setlist, rootIdx, scale, toneFreq, lowCutFreq, highCutFreq, fadeOutSec, crossfadeSec,
             droneAttack, droneRelease, chordAttack, chordRelease,
             droneVoice, chordVoice, droneOctave, chordOctave, chordVol, chordToneFreq,
-            modAmt, modRate, smoothAmt, chordSmoothAmt, droneResQ, chordResQ, dronePresence, chordPresence, droneEqGains, chordEqGains, chordLoop, loopBpm,
+            modAmt, modRate, smoothAmt, chordSmoothAmt, droneResQ, chordResQ, dronePresence, chordPresence, droneEqGains, chordEqGains, chordLoop, loopBpm, loopEnd,
           }));
         } catch (e) {}
       }
@@ -2566,7 +2618,7 @@ video{max-width:100%;height:auto;}
 
       function bookNextChord() {
         const { cur, next, outs } = loopRun;
-        if (next) return;
+        if (next || loopRun.ending === 'last') return;
         const now = ctx.currentTime;
         const coming = stepAfter(cur);
         const due = timeOfBeat(coming.beat);
@@ -2587,6 +2639,10 @@ video{max-width:100%;height:auto;}
         let changed = false;
         let missed = false;
         for (;;) {
+          if (loopRun.ending === 'last') {
+            if (beat >= loopRun.cur.beat + loopRun.cur.step.beats) return stopChord();
+            break;
+          }
           if (loopRun.next && beat >= loopRun.next.beat) {
             loopRun.cur = loopRun.next;
             loopRun.next = null;
@@ -2596,6 +2652,7 @@ video{max-width:100%;height:auto;}
             loopRun.cur = stepAfter(loopRun.cur); // the phone paused the app: pick up where the band is now
             changed = missed = true;
           } else break;
+          if (loopRun.ending && loopRun.cur.i === 0) loopRun.ending = 'last';
         }
         if (missed) soundStepNow(loopRun.cur.step);
         bookNextChord();
@@ -2613,6 +2670,12 @@ video{max-width:100%;height:auto;}
         soundStepNow(chordLoop[0]);
         loopRun.timer = setInterval(runLoop, 40);
         showLoop();
+      }
+
+      function pressStop() {
+        if (loopEnd === 'now' || loopRun.ending) return stopChord();
+        loopRun.ending = 'soon';
+        renderLoop();
       }
 
       // Stops the changes. The chord that is sounding carries on until something fades it.
@@ -2678,10 +2741,9 @@ video{max-width:100%;height:auto;}
         loopEdited();
       }
 
-      function moveStep(by) {
-        const to = loopSel + by;
-        if (!chordLoop[loopSel] || !chordLoop[to]) return;
-        [chordLoop[loopSel], chordLoop[to]] = [chordLoop[to], chordLoop[loopSel]];
+      function moveStep(from, to) {
+        if (from === to || !chordLoop[from] || !chordLoop[to]) return;
+        chordLoop.splice(to, 0, ...chordLoop.splice(from, 1));
         loopSel = to;
         if (loopRun) [loopRun.cur, loopRun.next].forEach((p) => { if (p) p.i = chordLoop.indexOf(p.step); });
         loopEdited();
@@ -2740,12 +2802,12 @@ video{max-width:100%;height:auto;}
         loopPlayBtn.className = loopRun
           ? `${button} bg-amber-500 hover:bg-amber-400 border-amber-400 text-zinc-950 cursor-pointer`
           : `${button} bg-emerald-500 hover:bg-emerald-400 border-emerald-400 text-zinc-950 cursor-pointer disabled:opacity-40`;
-        loopPlayBtn.innerHTML = `${loopRun ? 'Stop' : 'Start'} Loop <span class="block text-[10px] font-medium whitespace-nowrap">${beatsText(total)}</span>`;
+        loopPlayBtn.innerHTML = `${loopRun ? (loopRun.ending ? 'Stop Now' : 'Stop Loop') : 'Start Loop'} <span class="block text-[10px] font-medium whitespace-nowrap">${loopRun && loopRun.ending ? 'Ending' : beatsText(total)}</span>`;
         loopPlayBtn.disabled = !count;
         loopRestartBtn.disabled = !loopRun;
 
         const now = loopRun ? stepChord(loopRun.cur.step).name : names[0];
-        const next = loopRun ? stepChord((loopRun.next || stepAfter(loopRun.cur)).step).name : names[1 % count];
+        const next = loopRun && loopRun.ending === 'last' ? 'End' : loopRun ? stepChord((loopRun.next || stepAfter(loopRun.cur)).step).name : names[1 % count];
         loopNow.className = `min-w-0 h-11 px-1 rounded-xl border flex flex-col items-center justify-center text-xs font-semibold leading-tight ${
           loopRun ? 'bg-emerald-500/15 border-emerald-500/40' : 'bg-surface-900 border-zinc-800'}`;
         loopNow.innerHTML = count ? `
@@ -2760,19 +2822,18 @@ video{max-width:100%;height:auto;}
         addChordsBtn.className = `ml-auto h-10 px-3 rounded-lg border text-xs font-semibold touch-manipulation disabled:opacity-40 ${addingChords
           ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35 cursor-pointer'
           : 'bg-surface-850 text-zinc-200 border-zinc-700 cursor-pointer'}`;
-        loopHint.textContent = count >= LOOP_MAX ? 'The loop is full. Tap a chord to change it.'
-          : addingChords ? `Tap the chord pads above to add them. ${count} of ${LOOP_MAX} used.`
-          : count ? `Tap a chord to change it. ${count} of ${LOOP_MAX} used.`
-          : 'Turn on Add Chords, then tap the chord pads above.';
+        loopUsed.textContent = `${count} of ${LOOP_MAX} used`;
+        loopPads.innerHTML = getChords().map((c) => `<button type="button" data-pad="${c.idx}" ${count >= LOOP_MAX ? 'disabled' : ''} class="min-w-0 h-11 px-0.5 rounded-lg bg-surface-850 hover:bg-surface-800 border border-zinc-700 font-mono font-bold text-xs leading-tight text-zinc-100 cursor-pointer touch-manipulation disabled:opacity-40">${breakable(c.name)}</button>`).join('');
+        loopHint.textContent = count ? 'Your loop. Hold and drag a chord to move it, or tap it to change its length.' : 'Your loop';
 
-        loopStepsEl.innerHTML = Array.from({ length: LOOP_MAX }, (_, i) => {
+        if (!stepPress) loopStepsEl.innerHTML = Array.from({ length: LOOP_MAX }, (_, i) => {
           const step = chordLoop[i];
           const number = `<span class="absolute left-1.5 top-1 font-mono text-[10px] font-medium text-zinc-500">${i + 1}</span>`;
           if (!step) return `<div class="loop-step relative h-16 rounded-xl border border-dashed border-zinc-800 flex items-center justify-center text-[11px] text-zinc-600">${number}Empty</div>`;
           const playing = loopRun && loopRun.cur.step === step;
           return `<button type="button" data-step="${i}" class="loop-step relative overflow-hidden min-w-0 h-16 px-0.5 pt-2 rounded-xl border flex flex-col items-center justify-center text-center cursor-pointer touch-manipulation ${
             playing ? 'bg-emerald-500/15' : 'bg-surface-950'} ${i === loopSel ? 'border-emerald-500' : 'border-zinc-800'}">${number}
-            <span class="font-mono font-bold text-xs leading-tight text-white">${names[i].replace(/\/|sus|maj|add|[#♭]\d/g, '<wbr>$&')}</span>
+            <span class="font-mono font-bold text-xs leading-tight text-white">${breakable(names[i])}</span>
             <span class="text-[10px] font-medium text-zinc-400 whitespace-nowrap">${beatsText(step.beats)}</span>
             ${playing ? '<span class="loop-progress absolute left-0 bottom-0 h-1 bg-emerald-500"></span>' : ''}</button>`;
         }).join('');
@@ -2796,11 +2857,26 @@ video{max-width:100%;height:auto;}
         btn.addEventListener('click', (e) => { if (!e.detail) action(); }); // from the keyboard
       }
 
-      onPress(loopPlayBtn, () => (loopRun ? stopChord() : startLoop()));
+      onPress(loopPlayBtn, () => (loopRun ? pressStop() : startLoop()));
       onPress(tapTempoBtn, tapTempo);
       onPress(loopRestartBtn, startLoop);
       bpmDownBtn.addEventListener('click', () => setLoopBpm(loopBpm - 1));
       bpmUpBtn.addEventListener('click', () => setLoopBpm(loopBpm + 1));
+      loopToneSlider.addEventListener('input', () => {
+        chordToneFreq = toneSliderToFreq(+loopToneSlider.value);
+        if (chordLpf) chordLpf.frequency.setTargetAtTime(chordToneFreq, ctx.currentTime, 0.03);
+        syncXyUI();
+      });
+      loopReleaseSlider.addEventListener('input', () => {
+        chordRelease = +loopReleaseSlider.value;
+        syncXyUI();
+      });
+      [loopToneSlider, loopReleaseSlider].forEach((slider) => slider.addEventListener('change', saveState));
+      loopEndSelect.value = loopEnd;
+      loopEndSelect.addEventListener('change', () => {
+        loopEnd = loopEndSelect.value;
+        saveState();
+      });
       loopBpmInput.addEventListener('change', () => {
         setLoopBpm(parseFloat(loopBpmInput.value));
         loopBpmInput.value = String(loopBpm);
@@ -2809,16 +2885,93 @@ video{max-width:100%;height:auto;}
         addingChords = !addingChords;
         renderLoop();
       });
+      // These always add. A chord is heard briefly, unless something is already playing on the pads or loop.
+      let auditionTimer = null;
+      loopPads.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-pad]');
+        if (!btn) return;
+        const idx = +btn.dataset.pad;
+        addStep(idx);
+        if (loopRun || (activePadIdx >= 0 && !auditionTimer)) return;
+        clearTimeout(auditionTimer);
+        playChord(idx);
+        const heard = activeChordVoices;
+        auditionTimer = setTimeout(() => {
+          auditionTimer = null;
+          if (activeChordVoices === heard && !loopRun) stopChord();
+        }, 1400);
+      });
+
+      // Dragging a chord to a new place. A mouse drags at once; a finger holds first, so swiping
+      // across the loop still scrolls the page.
+      function pickUp() {
+        const { tile } = stepPress;
+        stepPress.dragging = true;
+        stepPress.boxes = [...loopStepsEl.children].slice(0, chordLoop.length).map((el) => {
+          const { left, top, width, height } = el.getBoundingClientRect();
+          return { el, x: left + width / 2, y: top + height / 2 };
+        });
+        loopStepsEl.classList.add('loop-dragging');
+        tile.classList.add('loop-held');
+        dragTo(stepPress.x, stepPress.y);
+      }
+
+      function dragTo(x, y) {
+        const { boxes, from } = stepPress;
+        const dx = x - stepPress.x;
+        const dy = y - stepPress.y;
+        const far = (b) => Math.hypot(b.x - boxes[from].x - dx, b.y - boxes[from].y - dy);
+        stepPress.to = boxes.reduce((best, b, i) => (far(b) < far(boxes[best]) ? i : best), from);
+        const order = boxes.map((_, i) => i);
+        order.splice(stepPress.to, 0, ...order.splice(from, 1));
+        order.forEach((step, place) => {
+          boxes[step].el.style.transform = step === from ? `translate(${dx}px, ${dy}px) scale(1.05)`
+            : `translate(${boxes[place].x - boxes[step].x}px, ${boxes[place].y - boxes[step].y}px)`;
+        });
+      }
+
+      function letGo(drop) {
+        if (!stepPress) return;
+        const { dragging, from, to, timer } = stepPress;
+        clearTimeout(timer);
+        stepPress = null;
+        if (!dragging) return;
+        loopStepsEl.classList.remove('loop-dragging');
+        dragEnded = performance.now();
+        if (drop) moveStep(from, to);
+        renderLoop();
+      }
+
+      loopStepsEl.addEventListener('pointerdown', (e) => {
+        const tile = e.target.closest('[data-step]');
+        if (!tile || e.button || stepPress) return;
+        stepPress = { tile, from: +tile.dataset.step, id: e.pointerId, x: e.clientX, y: e.clientY };
+        if (e.pointerType !== 'mouse') stepPress.timer = setTimeout(pickUp, 250);
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!stepPress || e.pointerId !== stepPress.id) return;
+        if (!stepPress.dragging) {
+          if (Math.hypot(e.clientX - stepPress.x, e.clientY - stepPress.y) < 6) return;
+          if (e.pointerType !== 'mouse') return letGo(false); // a swipe, not a hold
+          pickUp();
+        }
+        dragTo(e.clientX, e.clientY);
+      });
+      window.addEventListener('pointerup', (e) => { if (stepPress && e.pointerId === stepPress.id) letGo(true); });
+      window.addEventListener('pointercancel', (e) => { if (stepPress && e.pointerId === stepPress.id) letGo(false); });
+      loopStepsEl.addEventListener('touchmove', (e) => { if (stepPress && stepPress.dragging) e.preventDefault(); }, { passive: false });
+      loopStepsEl.addEventListener('contextmenu', (e) => e.preventDefault());
+
       loopStepsEl.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-step]');
-        if (!btn) return;
+        if (!btn || performance.now() - dragEnded < 50) return; // the click that ends a drag
         loopSel = loopSel === +btn.dataset.step ? -1 : +btn.dataset.step;
         renderLoop();
       });
       stepShorterBtn.addEventListener('click', () => changeBeats(-1));
       stepLongerBtn.addEventListener('click', () => changeBeats(1));
-      stepEarlierBtn.addEventListener('click', () => moveStep(-1));
-      stepLaterBtn.addEventListener('click', () => moveStep(1));
+      stepEarlierBtn.addEventListener('click', () => moveStep(loopSel, loopSel - 1));
+      stepLaterBtn.addEventListener('click', () => moveStep(loopSel, loopSel + 1));
       stepRemoveBtn.addEventListener('click', removeStep);
 
       // ==================== TEXTURES ====================
@@ -3250,6 +3403,8 @@ video{max-width:100%;height:auto;}
         });
       }
 
+      const breakable = (name) => name.replace(/\/|sus|maj|add|[#♭]\d/g, '<wbr>$&');
+
       function renderPads() {
         const chords = getChords();
         padGrid.innerHTML = '';
@@ -3264,7 +3419,7 @@ video{max-width:100%;height:auto;}
           // Long names may wrap, but only between their parts.
           btn.innerHTML = `
             <span class="font-mono text-[11px] ${isActive ? 'text-emerald-300 font-semibold' : 'text-zinc-500'}">${c.num}</span>
-            <span class="font-mono font-bold text-[13px] leading-tight text-white mt-0.5">${c.name.replace(/\/|sus|maj|add|[#♭]\d/g, '<wbr>$&')}</span>
+            <span class="font-mono font-bold text-[13px] leading-tight text-white mt-0.5">${breakable(c.name)}</span>
           `;
           btn.addEventListener('pointerdown', (e) => {
             e.preventDefault();
@@ -3518,6 +3673,7 @@ video{max-width:100%;height:auto;}
           if (fadeOutLevel((ctx.currentTime - fadeOutRun.start) / fadeOutRun.seconds) < 0.5) hardStop();
           else endFadeOut(0, crossfadeSec);
         }
+        letGo(false);
         endLoop(); // its last chord fades with the song; the new loop waits to be started
         loopSel = -1;
         addingChords = false;
@@ -3942,6 +4098,11 @@ video{max-width:100%;height:auto;}
         chordXyDot.style.left = `${cx}%`;
         chordXyDot.style.top = `${cy}%`;
         chordXyReadout.textContent = `${formatHz(chordToneFreq)} • Q ${chordResQ.toFixed(1)}`;
+
+        loopToneSlider.value = String(freqToToneSlider(chordToneFreq));
+        loopToneVal.textContent = formatHz(chordToneFreq);
+        loopReleaseSlider.value = String(chordRelease);
+        loopReleaseVal.textContent = `${chordRelease.toFixed(1)}s`;
 
         // Envelope pads (Attack X, Release Y)
         setPadDot(droneEnvV, droneEnvH, droneEnvDot, ((droneAttack - 0.05) / 5.95) * 100, 100 - ((droneRelease - 0.1) / 7.9) * 100);
