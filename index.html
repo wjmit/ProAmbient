@@ -571,7 +571,7 @@ video{max-width:100%;height:auto;}
           <i data-lucide="waves" class="w-5 h-5"></i>
         </div>
         <div>
-          <h1 class="text-sm sm:text-base font-semibold tracking-tight leading-tight text-white">Pro Live Pad <span id="appVersion" class="ml-1 font-mono text-[10px] font-medium text-zinc-400">v1.5</span></h1>
+          <h1 class="text-sm sm:text-base font-semibold tracking-tight leading-tight text-white">Pro Live Pad <span id="appVersion" class="ml-1 font-mono text-[10px] font-medium text-zinc-400">v1.6</span></h1>
           <div class="flex items-center gap-1.5 text-[11px] text-zinc-400">
             <span id="statusDot" class="relative w-2 h-2 rounded-full bg-zinc-600 inline-block"></span>
             <span id="statusText">Standby</span>
@@ -842,6 +842,8 @@ video{max-width:100%;height:auto;}
                 <option value="choir">Airy Choir</option>
                 <option value="organ">Deep Organ</option>
                 <option value="strings">Real Strings</option>
+                <option value="aah">Choir Aah</option>
+                <option value="ooh">Choir Ooh</option>
                 <option value="pipe">Pipe Organ</option>
                 <option value="analog">Analog Ensemble</option>
                 <option value="glass">Glass Pad</option>
@@ -856,6 +858,8 @@ video{max-width:100%;height:auto;}
                 <option value="choir">Airy Choir</option>
                 <option value="organ">Deep Organ</option>
                 <option value="strings">Real Strings</option>
+                <option value="aah">Choir Aah</option>
+                <option value="ooh">Choir Ooh</option>
                 <option value="pipe">Pipe Organ</option>
                 <option value="analog">Analog Ensemble</option>
                 <option value="glass">Glass Pad</option>
@@ -1908,11 +1912,14 @@ video{max-width:100%;height:auto;}
       // ==================== RECORDED SOUNDS ====================
       // Each file is a seamless loop with a little of itself repeated at both ends, so the padding
       // that MP3 adds never falls inside the looped part.
-      // Strings: VSCO 2 Community Edition by Versilian Studios (CC0), retuned and evened out.
+      // Strings: VSCO 2 Community Edition by Versilian Studios (CC0). Choirs: Fluid (R3) by Frank Wen (MIT).
       const LOOP_LEAD = 0.25;
-      const STRING_NOTES = [36, 40, 43, 47, 50, 53, 57, 60, 64, 67, 71, 75, 79, 83];
       const STRING_LOOPS = { 36: 6.8, 40: 6.57, 43: 6.34, 47: 6.11, 50: 5.88, 53: 6.8, 57: 6.57, 60: 6.34, 64: 6.11, 67: 5.88, 71: 5.991247, 75: 6.438322, 79: 6.34, 83: 6.11 }; // seconds
-      const STRINGS_GAIN = 1.9;
+      const RECORDED = {
+        strings: { loops: STRING_LOOPS, gain: 1.9 },
+        aah: { loops: { 39: 6.993923, 42: 6.594694, 45: 6.2, 48: 6.803605, 51: 6.40254, 54: 7.000113, 57: 6.6, 60: 6.199705, 63: 6.801088, 66: 6.400091, 69: 7.0, 72: 6.599116, 75: 6.200045, 78: 6.800113, 81: 6.4 }, gain: 1.9 },
+        ooh: { loops: { 42: 6.594694, 48: 6.803605, 54: 7.000113, 60: 6.199705, 66: 6.400091, 72: 6.599116, 78: 6.800113, 84: 7.000454 }, gain: 1.7 },
+      };
       const recordings = {}; // name -> Promise<AudioBuffer>
       const readRecording = (name) => fetch(`sounds/${name}.mp3`).then((r) => {
         if (!r.ok) throw new Error(`${name}: ${r.status}`);
@@ -2081,13 +2088,13 @@ video{max-width:100%;height:auto;}
       }
 
       const padNote = (midi) => Math.max(24, Math.min(96, Math.round(midi / 3) * 3));
-      const stringNote = (midi) => STRING_NOTES.reduce((a, b) => (Math.abs(b - midi) < Math.abs(a - midi) ? b : a));
+      const recordedNote = (key, midi) => Object.keys(RECORDED[key].loops).map(Number).reduce((a, b) => (Math.abs(b - midi) < Math.abs(a - midi) ? b : a));
 
       // Get the notes of the chosen sounds ready ahead of time, so a tap answers at once.
       function prepareSounds() {
         const plan = (key, midis) => midis.forEach((m) => {
           if (PAD_GAINS[key]) padTable(key, padNote(m));
-          else if (key === 'strings' && ctx) loadRecording(`strings-${stringNote(m)}`).catch(() => {});
+          else if (RECORDED[key] && ctx) loadRecording(`${key}-${recordedNote(key, m)}`).catch(() => {});
         });
         plan(droneVoice, droneNotes().map((n) => n.m));
         plan(chordVoice, getChords().flatMap((c) => c.midis));
@@ -2124,11 +2131,11 @@ video{max-width:100%;height:auto;}
           cents.connect(src.playbackRate);
           begin(buffer, rate, 0, buffer.duration, PAD_GAINS[sound]);
         });
-        if (key === 'strings') {
-          const note = stringNote(midi);
-          loadRecording(`strings-${note}`).then((buffer) => {
+        if (RECORDED[key]) {
+          const note = recordedNote(key, midi);
+          loadRecording(`${key}-${note}`).then((buffer) => {
             // The players' own movement is already within a few cents, so no drift is added.
-            if (!voice.ended) begin(buffer, 2 ** ((midi - note) / 12), LOOP_LEAD / 2 + 0.03, STRING_LOOPS[note], STRINGS_GAIN);
+            if (!voice.ended) begin(buffer, 2 ** ((midi - note) / 12), LOOP_LEAD / 2 + 0.03, RECORDED[key].loops[note], RECORDED[key].gain);
           }, () => generated('analog')); // never leave a note silent on stage
         } else {
           generated(key);
@@ -2154,7 +2161,7 @@ video{max-width:100%;height:auto;}
         const freq = midiToFreq(midi);
 
         const recipe = VOICE_RECIPES[presetKey] || VOICE_RECIPES.warm;
-        const looped = presetKey === 'strings' || !!PAD_GAINS[presetKey];
+        const looped = !!RECORDED[presetKey] || !!PAD_GAINS[presetKey];
         const spread = looped ? [] : recipe(modAmt);
 
         const created = [];

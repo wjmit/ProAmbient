@@ -94,7 +94,7 @@ test('recorded sounds are saved and play with no internet', async (t) => {
   const site = await serve(t);
   await firstVisit(site);
   const count = () => site.page.evaluate(async () => (await (await caches.open('pro-live-pad-1')).keys()).filter((r) => r.url.endsWith('.mp3')).length);
-  assert.equal(await count(), 17);
+  assert.equal(await count(), 40);
   site.mode = 'cut';
   await site.context.setOffline(true);
   await site.page.reload();
