@@ -1,0 +1,2453 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pro Live Pad — Ambient Synth & Drone</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            surface: {
+              950: '#050507',
+              900: '#0c0c10',
+              850: '#141419',
+              800: '#1e1e26',
+              700: '#2a2a35',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body {
+      background-color: #050507;
+      color: #f4f4f5;
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      touch-action: manipulation;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Phone-friendly big fader sliders */
+    input[type='range'].live-fader {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 12px;
+      border-radius: 9999px;
+      background: #1e1e26;
+      border: 1px solid #2a2a35;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type='range'].live-fader::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background: #f4f4f5;
+      border: 3px solid #050507;
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.45), 0 3px 10px rgba(0, 0, 0, 0.7);
+      transition: transform 0.1s ease;
+    }
+
+    input[type='range'].live-fader::-webkit-slider-thumb:active {
+      transform: scale(1.12);
+      background: #10b981;
+    }
+
+    input[type='range'].live-fader::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 9999px;
+      background: #f4f4f5;
+      border: 3px solid #050507;
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.45), 0 3px 10px rgba(0, 0, 0, 0.7);
+      cursor: pointer;
+    }
+
+    input[type='range'].tone-fader::-webkit-slider-thumb {
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.55), 0 3px 10px rgba(0, 0, 0, 0.7);
+    }
+
+    input[type='range'].tone-fader::-webkit-slider-thumb:active {
+      background: #f59e0b;
+    }
+
+    input[type='range'].sub-fader {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 9999px;
+      background: #1e1e26;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type='range'].sub-fader::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #e4e4e7;
+      border: 2px solid #050507;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+    }
+
+    input[type='range'].sub-fader::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #e4e4e7;
+      border: 2px solid #050507;
+      cursor: pointer;
+    }
+
+    .pad-btn {
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.08s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .pad-btn:active { transform: scale(0.97); }
+
+    .pad-active {
+      border-color: rgba(16, 185, 129, 0.8) !important;
+      background: linear-gradient(145deg, rgba(16, 185, 129, 0.24), rgba(16, 185, 129, 0.06)) !important;
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.35), 0 0 28px -6px rgba(16, 185, 129, 0.45);
+    }
+
+    .locked-section {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      70% { transform: scale(1.7); opacity: 0; }
+      100% { transform: scale(1.7); opacity: 0; }
+    }
+
+    .xy-pad {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 25% 25%;
+    }
+
+    .live-dot::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: currentColor;
+      animation: pulse-ring 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-surface-950 text-zinc-100 overflow-x-hidden">
+  <div class="max-w-3xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-4">
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-surface-850 border border-zinc-800 flex items-center justify-center text-emerald-400">
+          <i data-lucide="waves" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-semibold tracking-tight leading-tight text-white">Pro Live Pad</h1>
+          <div class="flex items-center gap-1.5 text-[11px] text-zinc-400">
+            <span id="statusDot" class="relative w-2 h-2 rounded-full bg-zinc-600 inline-block"></span>
+            <span id="statusText">Standby</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button id="wakeLockBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-[11px] font-medium bg-surface-900 hover:bg-surface-800 border border-zinc-800 text-zinc-400 transition-colors cursor-pointer" title="Keep screen awake">
+          <i data-lucide="sun" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Awake</span>
+        </button>
+        <button id="stageLockBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-[11px] font-medium bg-surface-900 hover:bg-surface-800 border border-zinc-800 text-zinc-400 transition-colors cursor-pointer" title="Lock key pads (keeps sliders active)">
+          <i data-lucide="unlock" id="stageLockIcon" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline" id="stageLockLabel">Lock</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Primary Live Faders: ALWAYS Accessible (Phone-First Volume & Tone) -->
+    <section class="rounded-2xl bg-surface-900 border border-zinc-800/90 p-4 sm:p-5 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <div class="flex items-baseline gap-2">
+            <span id="liveKeyBadge" class="font-mono font-bold text-2xl sm:text-3xl text-emerald-400 tracking-tight">C</span>
+            <span id="liveModeLabel" class="text-xs text-zinc-400 font-medium hidden sm:inline">Major • Stereo Pad</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="stopAllBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-850 hover:bg-surface-800 border border-zinc-800 text-xs font-medium text-zinc-300 hover:text-red-400 transition-colors cursor-pointer" title="Instant Kill All">
+            <i data-lucide="square" class="w-3.5 h-3.5"></i>
+            <span>Stop All</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- DRONE DECK: Volume top + 2x2 grid (Tone×Res, Attack×Release / Presence×Smooth, Octave) -->
+      <div class="space-y-3">
+        <div class="flex items-end gap-3">
+          <div class="flex-1 space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <label for="masterVolSlider" class="font-semibold text-zinc-200 flex items-center gap-1.5">
+                <i data-lucide="volume-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+                <span>Drone Volume</span>
+              </label>
+              <span id="masterVolVal" class="font-mono text-xs font-semibold text-emerald-400 tabular-nums">75%</span>
+            </div>
+            <input id="masterVolSlider" type="range" min="0" max="1" step="0.01" value="0.75" class="live-fader" />
+          </div>
+          <button id="fadeToggleBtn" type="button" class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition-all cursor-pointer min-w-[104px]">
+            <i data-lucide="play" id="fadeBtnIcon" class="w-3.5 h-3.5"></i>
+            <span id="fadeBtnLabel">Drone In</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+          <!-- Box 1: Tone × Resonance -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[10px] sm:text-[11px]">
+              <span class="font-semibold text-zinc-300">Tone × Res</span>
+              <span id="droneXyReadout" class="font-mono text-amber-300 tabular-nums">1.35 kHz • Q 0.6</span>
+            </div>
+            <div id="droneXyPad" class="xy-pad relative w-full h-28 sm:h-32 rounded-xl bg-surface-950 border border-zinc-800 overflow-hidden cursor-crosshair">
+              <div id="droneXyV" class="absolute top-0 bottom-0 w-px bg-emerald-400/25 pointer-events-none"></div>
+              <div id="droneXyH" class="absolute left-0 right-0 h-px bg-amber-400/25 pointer-events-none"></div>
+              <div id="droneXyDot" class="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-400 border-2 border-zinc-950 shadow-lg shadow-emerald-500/50 pointer-events-none"></div>
+              <span class="absolute left-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Dark</span>
+              <span class="absolute right-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Bright</span>
+              <span class="absolute left-2 top-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Hi Q</span>
+            </div>
+          </div>
+
+          <!-- Box 2: Envelope (Attack × Release) -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[10px] sm:text-[11px]">
+              <span class="font-semibold text-zinc-300">Attack × Rel</span>
+              <span id="droneEnvReadout" class="font-mono text-sky-300 tabular-nums">2.0s • 2.5s</span>
+            </div>
+            <div id="droneEnvPad" class="xy-pad relative w-full h-28 sm:h-32 rounded-xl bg-surface-950 border border-zinc-800 overflow-hidden cursor-crosshair">
+              <div id="droneEnvV" class="absolute top-0 bottom-0 w-px bg-sky-400/25 pointer-events-none"></div>
+              <div id="droneEnvH" class="absolute left-0 right-0 h-px bg-sky-400/25 pointer-events-none"></div>
+              <div id="droneEnvDot" class="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-400 border-2 border-zinc-950 shadow-lg shadow-sky-500/50 pointer-events-none"></div>
+              <span class="absolute left-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Fast</span>
+              <span class="absolute right-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Slow</span>
+              <span class="absolute left-2 top-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Long</span>
+            </div>
+          </div>
+
+          <!-- Box 3: Voicing Character (Presence × Smoothness) -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[10px] sm:text-[11px]">
+              <span class="font-semibold text-zinc-300">Pres × Smooth</span>
+              <span id="droneCharReadout" class="font-mono text-violet-300 tabular-nums">0 dB • 55%</span>
+            </div>
+            <div id="droneCharPad" class="xy-pad relative w-full h-28 sm:h-32 rounded-xl bg-surface-950 border border-zinc-800 overflow-hidden cursor-crosshair">
+              <div id="droneCharV" class="absolute top-0 bottom-0 w-px bg-violet-400/25 pointer-events-none"></div>
+              <div id="droneCharH" class="absolute left-0 right-0 h-px bg-violet-400/25 pointer-events-none"></div>
+              <div id="droneCharDot" class="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-400 border-2 border-zinc-950 shadow-lg shadow-violet-500/50 pointer-events-none"></div>
+              <span class="absolute left-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">-18dB</span>
+              <span class="absolute right-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">+18dB</span>
+              <span class="absolute left-2 top-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Soft</span>
+            </div>
+          </div>
+
+          <!-- Box 4: Drone Octave Controller -->
+          <div class="flex flex-col justify-center space-y-2 rounded-xl bg-surface-950 border border-zinc-800 p-3">
+            <span class="text-[11px] font-semibold text-zinc-300 text-center">Drone Octave</span>
+            <div id="droneOctaveBtns" class="grid grid-cols-5 gap-1">
+              <button type="button" data-oct="-2" class="drone-oct-btn py-2.5 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">-2</button>
+              <button type="button" data-oct="-1" class="drone-oct-btn py-2.5 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">-1</button>
+              <button type="button" data-oct="0" class="drone-oct-btn py-2.5 rounded-lg font-mono text-xs font-semibold bg-emerald-500 text-zinc-950 border border-emerald-400 cursor-pointer">0</button>
+              <button type="button" data-oct="1" class="drone-oct-btn py-2.5 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">+1</button>
+              <button type="button" data-oct="2" class="drone-oct-btn py-2.5 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">+2</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHORD DECK: Volume top + 2x2 grid (Tone×Res, Attack×Release / Presence×Smooth, Octave) -->
+      <div class="space-y-3 pt-4 border-t border-zinc-800/80">
+        <div class="flex items-end gap-3">
+          <div class="flex-1 space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <label for="chordVolSlider" class="font-semibold text-zinc-200 flex items-center gap-1.5">
+                <i data-lucide="music-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+                <span>Chord Volume</span>
+              </label>
+              <span id="chordVolVal" class="font-mono text-xs font-semibold text-emerald-400 tabular-nums">80%</span>
+            </div>
+            <input id="chordVolSlider" type="range" min="0" max="1" step="0.01" value="0.80" class="live-fader" />
+          </div>
+          <button id="chordFadeBtn" type="button" class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-surface-850 hover:bg-surface-800 border border-zinc-700 text-zinc-200 transition-all cursor-pointer min-w-[104px]">
+            <i data-lucide="music-2" id="chordFadeIcon" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span id="chordFadeLabel">Chord In</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+          <!-- Box 1: Tone × Resonance -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[10px] sm:text-[11px]">
+              <span class="font-semibold text-zinc-300">Tone × Res</span>
+              <span id="chordXyReadout" class="font-mono text-amber-300 tabular-nums">1.80 kHz • Q 0.7</span>
+            </div>
+            <div id="chordXyPad" class="xy-pad relative w-full h-28 sm:h-32 rounded-xl bg-surface-950 border border-zinc-800 overflow-hidden cursor-crosshair">
+              <div id="chordXyV" class="absolute top-0 bottom-0 w-px bg-amber-400/25 pointer-events-none"></div>
+              <div id="chordXyH" class="absolute left-0 right-0 h-px bg-amber-400/25 pointer-events-none"></div>
+              <div id="chordXyDot" class="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400 border-2 border-zinc-950 shadow-lg shadow-amber-500/50 pointer-events-none"></div>
+              <span class="absolute left-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Dark</span>
+              <span class="absolute right-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Bright</span>
+              <span class="absolute left-2 top-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Hi Q</span>
+            </div>
+          </div>
+
+          <!-- Box 2: Envelope (Attack × Release) -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[10px] sm:text-[11px]">
+              <span class="font-semibold text-zinc-300">Attack × Rel</span>
+              <span id="chordEnvReadout" class="font-mono text-sky-300 tabular-nums">0.55s • 1.6s</span>
+            </div>
+            <div id="chordEnvPad" class="xy-pad relative w-full h-28 sm:h-32 rounded-xl bg-surface-950 border border-zinc-800 overflow-hidden cursor-crosshair">
+              <div id="chordEnvV" class="absolute top-0 bottom-0 w-px bg-sky-400/25 pointer-events-none"></div>
+              <div id="chordEnvH" class="absolute left-0 right-0 h-px bg-sky-400/25 pointer-events-none"></div>
+              <div id="chordEnvDot" class="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky-400 border-2 border-zinc-950 shadow-lg shadow-sky-500/50 pointer-events-none"></div>
+              <span class="absolute left-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Fast</span>
+              <span class="absolute right-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Slow</span>
+              <span class="absolute left-2 top-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Long</span>
+            </div>
+          </div>
+
+          <!-- Box 3: Voicing Character (Presence × Smoothness) -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[10px] sm:text-[11px]">
+              <span class="font-semibold text-zinc-300">Pres × Smooth</span>
+              <span id="chordCharReadout" class="font-mono text-violet-300 tabular-nums">0 dB • 50%</span>
+            </div>
+            <div id="chordCharPad" class="xy-pad relative w-full h-28 sm:h-32 rounded-xl bg-surface-950 border border-zinc-800 overflow-hidden cursor-crosshair">
+              <div id="chordCharV" class="absolute top-0 bottom-0 w-px bg-violet-400/25 pointer-events-none"></div>
+              <div id="chordCharH" class="absolute left-0 right-0 h-px bg-violet-400/25 pointer-events-none"></div>
+              <div id="chordCharDot" class="absolute w-4 h-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-400 border-2 border-zinc-950 shadow-lg shadow-violet-500/50 pointer-events-none"></div>
+              <span class="absolute left-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">-18dB</span>
+              <span class="absolute right-2 bottom-1 text-[9px] font-mono text-zinc-600 pointer-events-none">+18dB</span>
+              <span class="absolute left-2 top-1 text-[9px] font-mono text-zinc-600 pointer-events-none">Soft</span>
+            </div>
+          </div>
+
+          <!-- Box 4: Chord Octave Controller -->
+          <div class="flex flex-col justify-center space-y-2 rounded-xl bg-surface-950 border border-zinc-800 p-3">
+            <span class="text-[11px] font-semibold text-zinc-300 text-center">Chord Octave</span>
+            <div id="chordOctaveBtns" class="grid grid-cols-5 gap-1">
+              <button type="button" data-oct="-2" class="chord-oct-btn py-2.5 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">-2</button>
+              <button type="button" data-oct="-1" class="chord-oct-btn py-2.5 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">-1</button>
+              <button type="button" data-oct="0" class="chord-oct-btn py-2.5 rounded-lg font-mono text-xs font-semibold bg-emerald-500 text-zinc-950 border border-emerald-400 cursor-pointer">0</button>
+              <button type="button" data-oct="1" class="chord-oct-btn py-2.5 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">+1</button>
+              <button type="button" data-oct="2" class="chord-oct-btn py-2.5 rounded-lg font-mono text-xs font-semibold bg-surface-900 border border-zinc-800 text-zinc-400 cursor-pointer">+2</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Thin Stereo Output Meter Strip -->
+      <div class="relative w-full h-7 rounded-lg bg-surface-950 border border-zinc-800/80 overflow-hidden">
+        <canvas id="scopeCanvas" class="w-full h-full block"></canvas>
+        <span id="nowPlayingLabel" class="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] text-zinc-500 pointer-events-none select-none">SILENT</span>
+      </div>
+    </section>
+
+    <!-- Section Tabs: Drone / Chords / Mix -->
+    <nav class="grid grid-cols-3 rounded-xl bg-surface-900 border border-zinc-800 p-1 gap-1" role="tablist">
+      <button id="tabStageBtn" type="button" class="py-2 rounded-lg text-xs sm:text-sm font-semibold bg-surface-800 text-white transition-colors cursor-pointer">Drone</button>
+      <button id="tabChordsBtn" type="button" class="py-2 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">Chords</button>
+      <button id="tabMixBtn" type="button" class="py-2 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">Mix</button>
+    </nav>
+
+    <!-- Lockable Main Workspace -->
+    <div id="lockableArea" class="space-y-4 transition-opacity">
+
+      <!-- ==================== VIEW 1: LIVE STAGE ==================== -->
+      <main id="stagePanel" class="space-y-4">
+        <!-- Key Picker & Scale -->
+        <section class="rounded-2xl bg-surface-900 border border-zinc-800/90 p-4 space-y-3">
+          <div class="grid grid-cols-2 gap-2 pb-2 border-b border-zinc-800/80">
+            <div class="space-y-1">
+              <label for="droneVoiceSelect" class="text-[10px] uppercase tracking-wider font-medium text-zinc-500">Drone Sound</label>
+              <select id="droneVoiceSelect" class="w-full bg-surface-950 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs font-medium text-zinc-200 focus:outline-none focus:border-emerald-500/60 cursor-pointer">
+                <option value="warm" selected>Warm Pad</option>
+                <option value="gentle">Gentle Sine</option>
+                <option value="velvet">Velvet Analog</option>
+                <option value="choir">Airy Choir</option>
+                <option value="organ">Deep Organ</option>
+              </select>
+            </div>
+            <div class="space-y-1">
+              <label for="chordVoiceSelect" class="text-[10px] uppercase tracking-wider font-medium text-zinc-500">Chord Sound</label>
+              <select id="chordVoiceSelect" class="w-full bg-surface-950 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs font-medium text-zinc-200 focus:outline-none focus:border-emerald-500/60 cursor-pointer">
+                <option value="warm" selected>Warm Pad</option>
+                <option value="gentle">Gentle Sine</option>
+                <option value="velvet">Velvet Analog</option>
+                <option value="choir">Airy Choir</option>
+                <option value="organ">Deep Organ</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs uppercase tracking-wider font-medium text-zinc-400">Key / Root Note</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <select id="scaleSelect" class="bg-surface-950 border border-zinc-800 rounded-lg px-2 py-1.5 text-xs font-medium text-zinc-200 focus:outline-none focus:border-emerald-500/60 cursor-pointer">
+                <option value="major" selected>Major</option>
+                <option value="minor">Minor</option>
+              </select>
+              <label class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-surface-950 hover:bg-surface-850 border border-zinc-800 text-[11px] font-medium text-zinc-300 cursor-pointer" title="Optional: load your own WAV/MP3 pad loop for the selected key">
+                <i data-lucide="upload" class="w-3.5 h-3.5 text-zinc-400"></i>
+                <span id="uploadLabel">Loop</span>
+                <input id="customLoopInput" type="file" accept="audio/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div id="keyButtons" class="grid grid-cols-4 sm:grid-cols-6 gap-2"></div>
+
+          <!-- Drone Harmonic Layers -->
+          <div class="grid grid-cols-4 gap-2 pt-2 border-t border-zinc-800/80">
+            <button type="button" data-layer="sub" class="layer-btn py-2 rounded-lg text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 cursor-pointer">Sub</button>
+            <button type="button" data-layer="root" class="layer-btn py-2 rounded-lg text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 cursor-pointer">Root</button>
+            <button type="button" data-layer="fifth" class="layer-btn py-2 rounded-lg text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 cursor-pointer">5th</button>
+            <button type="button" data-layer="octave" class="layer-btn py-2 rounded-lg text-[11px] font-medium bg-surface-950 text-zinc-400 border border-zinc-800 cursor-pointer">Octave</button>
+          </div>
+        </section>
+
+        <!-- Drone Presence & 5-Band Graphic EQ -->
+        <section class="rounded-2xl bg-surface-900 border border-zinc-800/90 p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs uppercase tracking-wider font-medium text-zinc-400">Drone 5-Band EQ</span>
+            <button id="resetDroneEqBtn" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-medium bg-surface-950 hover:bg-surface-850 border border-zinc-800 text-zinc-400 hover:text-zinc-200 cursor-pointer">Flat</button>
+          </div>
+          <div id="droneEqGrid" class="grid grid-cols-5 gap-2 pt-2 border-t border-zinc-800/80"></div>
+        </section>
+
+        <!-- Setlist Card -->
+        <section class="rounded-2xl bg-surface-900 border border-zinc-800/90 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs uppercase tracking-wider font-medium text-zinc-400">Setlist</span>
+            <button id="nextSongBtn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 cursor-pointer">
+              <span>Next Song</span>
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <div id="setlistItems" class="space-y-1.5"></div>
+
+          <div class="flex gap-2 pt-2 border-t border-zinc-800/80">
+            <input id="songTitleInput" type="text" placeholder="Save current key & tone as song name..." class="flex-1 bg-surface-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500/60" />
+            <button id="addSongBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-surface-850 hover:bg-surface-800 border border-zinc-700 text-zinc-200 cursor-pointer">Save</button>
+          </div>
+        </section>
+      </main>
+
+      <!-- ==================== VIEW 2: CHORD PADS ==================== -->
+      <main id="chordsPanel" class="hidden space-y-4">
+        <section class="rounded-2xl bg-surface-900 border border-zinc-800/90 p-4 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs uppercase tracking-wider font-medium text-zinc-400">Diatonic Chord Pads</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <select id="voicingSelect" class="bg-surface-950 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-200 cursor-pointer">
+                <option value="lush9">Lush 9ths / sus</option>
+                <option value="worship" selected>Ambient / Worship</option>
+                <option value="lofi7">Lo-Fi 7ths</option>
+                <option value="jazz">Jazz (9 / 11 / 13)</option>
+                <option value="open">Open 5ths</option>
+                <option value="quartal">Quartal (Modern)</option>
+                <option value="power">Power & Octave</option>
+                <option value="triads">Simple Triads</option>
+              </select>
+              <button id="holdToggleBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 cursor-pointer">Hold: On</button>
+            </div>
+          </div>
+
+          <div id="padGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+          <p class="text-[11px] text-zinc-500 text-center">Tap an active pad to fade it out • Works seamlessly on top of your Drone</p>
+        </section>
+
+        <!-- Chord Presence & 5-Band Graphic EQ -->
+        <section class="rounded-2xl bg-surface-900 border border-zinc-800/90 p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs uppercase tracking-wider font-medium text-zinc-400">Chord 5-Band EQ</span>
+            <button id="resetChordEqBtn" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-medium bg-surface-950 hover:bg-surface-850 border border-zinc-800 text-zinc-400 hover:text-zinc-200 cursor-pointer">Flat</button>
+          </div>
+          <div id="chordEqGrid" class="grid grid-cols-5 gap-2 pt-2 border-t border-zinc-800/80"></div>
+        </section>
+      </main>
+
+      <!-- ==================== VIEW 3: MIX & ATMOSPHERE ==================== -->
+      <main id="mixPanel" class="hidden space-y-4">
+        <!-- Sound Shaping / Mix EQ Card -->
+        <section class="rounded-2xl bg-surface-900 border border-zinc-800/90 p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs uppercase tracking-wider font-medium text-zinc-400">Mix & Atmosphere</span>
+            <select id="textureSelect" class="bg-surface-950 border border-zinc-800 rounded-lg px-2 py-1 text-[11px] font-medium text-zinc-200 cursor-pointer">
+              <option value="off" selected>Texture: Off</option>
+              <option value="rain">Soft Rain</option>
+              <option value="downpour">Heavy Downpour</option>
+              <option value="ocean">Ocean Waves</option>
+              <option value="wind">Forest Wind</option>
+              <option value="vinyl">Vinyl Crackle</option>
+              <option value="hiss">Tape Hiss</option>
+              <option value="room">Warm Room Hum</option>
+              <option value="night">Night Crickets</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-3.5">
+            <div class="space-y-1.5">
+              <label for="lowCutSlider" class="text-[11px] text-zinc-400 flex justify-between">
+                <span>Low Cut (Bass Clarity)</span>
+                <span id="lowCutVal" class="font-mono text-zinc-200 tabular-nums">95 Hz</span>
+              </label>
+              <input id="lowCutSlider" type="range" min="20" max="800" step="5" value="95" class="sub-fader" />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="shimmerSlider" class="text-[11px] text-zinc-400 flex justify-between">
+                <span>Shimmer (Octave Air)</span>
+                <span id="shimmerVal" class="font-mono text-zinc-200 tabular-nums">35%</span>
+              </label>
+              <input id="shimmerSlider" type="range" min="0" max="1" step="0.01" value="0.35" class="sub-fader" />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="reverbSlider" class="text-[11px] text-zinc-400 flex justify-between">
+                <span>Hall Reverb</span>
+                <span id="reverbVal" class="font-mono text-zinc-200 tabular-nums">65%</span>
+              </label>
+              <input id="reverbSlider" type="range" min="0" max="1" step="0.01" value="0.65" class="sub-fader" />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="highCutSlider" class="text-[11px] text-zinc-400 flex justify-between">
+                <span>High Cut (Air Ceiling)</span>
+                <span id="highCutVal" class="font-mono text-zinc-200 tabular-nums">12.0 kHz</span>
+              </label>
+              <input id="highCutSlider" type="range" min="0" max="1000" step="1" value="860" class="sub-fader" />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="modSlider" class="text-[11px] text-zinc-400 flex justify-between">
+                <span>Random Mod Depth</span>
+                <span id="modVal" class="font-mono text-violet-300 tabular-nums">35%</span>
+              </label>
+              <input id="modSlider" type="range" min="0" max="1" step="0.01" value="0.35" class="sub-fader" />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="modRateSlider" class="text-[11px] text-zinc-400 flex justify-between">
+                <span>Random Mod Speed</span>
+                <span id="modRateVal" class="font-mono text-violet-300 tabular-nums">0.35 Hz</span>
+              </label>
+              <input id="modRateSlider" type="range" min="0.05" max="1.5" step="0.05" value="0.35" class="sub-fader" />
+            </div>
+
+
+
+            <div class="space-y-1.5">
+              <label for="texVolSlider" class="text-[11px] text-zinc-400 flex justify-between">
+                <span>Texture Level (Log)</span>
+                <span id="texVolVal" class="font-mono text-zinc-200 tabular-nums">25%</span>
+              </label>
+              <input id="texVolSlider" type="range" min="0" max="1" step="0.01" value="0.25" class="sub-fader" />
+            </div>
+          </div>
+        </section>
+
+
+      </main>
+
+    </div>
+
+    <p class="text-[11px] text-zinc-600 text-center pb-2">Tip: For live gigs, connect via cable/DI box instead of Bluetooth to avoid wireless latency.</p>
+  </div>
+
+  <script>
+    (() => {
+      // ==================== CONSTANTS ====================
+      const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+      const MAJOR_SCALE = [0, 2, 4, 5, 7, 9, 11];
+      const MINOR_SCALE = [0, 2, 3, 5, 7, 8, 10];
+
+      const CHORD_DEFS = {
+        major: {
+          lush9: [
+            { num: 'I', suffix: 'add9', intervals: [0, 4, 7, 14] },
+            { num: 'ii', suffix: 'm9', intervals: [0, 3, 7, 10, 14] },
+            { num: 'iii', suffix: 'm7', intervals: [0, 3, 7, 10] },
+            { num: 'IV', suffix: 'maj9', intervals: [0, 4, 7, 11, 14] },
+            { num: 'V', suffix: '7sus4', intervals: [0, 5, 7, 10] },
+            { num: 'vi', suffix: 'm9', intervals: [0, 3, 7, 10, 14] },
+            { num: 'I/III', suffix: '', degree: 0, bassDegree: 2, intervals: [-8, 0, 7, 12] },
+            { num: 'I', suffix: 'sus2', intervals: [0, 2, 7, 12] },
+          ],
+          lofi7: [
+            { num: 'I', suffix: 'maj7', intervals: [0, 4, 7, 11] },
+            { num: 'ii', suffix: 'm7', intervals: [0, 3, 7, 10] },
+            { num: 'iii', suffix: 'm7', intervals: [0, 3, 7, 10] },
+            { num: 'IV', suffix: 'maj7', intervals: [0, 4, 7, 11] },
+            { num: 'V', suffix: '7', intervals: [0, 4, 7, 10] },
+            { num: 'vi', suffix: 'm7', intervals: [0, 3, 7, 10] },
+            { num: 'vii°', suffix: 'm7♭5', intervals: [0, 3, 6, 10] },
+            { num: 'I', suffix: 'maj9', intervals: [0, 4, 7, 11, 14] },
+          ],
+          open: [
+            { num: 'I', suffix: '', intervals: [0, 7, 12, 16] },
+            { num: 'ii', suffix: 'm', intervals: [0, 7, 15, 19] },
+            { num: 'iii', suffix: 'm', intervals: [0, 7, 15, 19] },
+            { num: 'IV', suffix: '2', intervals: [0, 7, 12, 14] },
+            { num: 'V', suffix: '', intervals: [0, 7, 12, 16] },
+            { num: 'vi', suffix: 'm', intervals: [0, 7, 15, 19] },
+            { num: 'vii°', suffix: 'dim', intervals: [0, 6, 12, 15] },
+            { num: 'I', suffix: 'oct', intervals: [-12, 0, 7, 12] },
+          ],
+          worship: [
+            { num: 'I', suffix: '2', intervals: [-12, 0, 7, 14, 16] },
+            { num: 'ii', suffix: 'm7', intervals: [0, 7, 10, 15] },
+            { num: 'iii', suffix: 'm7', intervals: [-5, 0, 7, 10] },
+            { num: 'IV', suffix: 'maj7', intervals: [-12, 0, 7, 11, 16] },
+            { num: 'V', suffix: 'sus', intervals: [-12, 0, 5, 7, 12] },
+            { num: 'vi', suffix: 'm7', intervals: [-12, 0, 7, 10, 15] },
+            { num: 'I/III', suffix: 'add9', degree: 0, bassDegree: 2, intervals: [-8, 0, 7, 14] },
+            { num: 'V/VII', suffix: '', degree: 4, bassDegree: 6, intervals: [-8, 0, 7, 12] },
+          ],
+          jazz: [
+            { num: 'I', suffix: 'maj13', intervals: [0, 4, 11, 14, 21] },
+            { num: 'ii', suffix: 'm11', intervals: [0, 3, 10, 14, 17] },
+            { num: 'iii', suffix: 'm9', intervals: [0, 3, 7, 10, 14] },
+            { num: 'IV', suffix: 'maj9#11', intervals: [0, 4, 11, 14, 18] },
+            { num: 'V', suffix: '13', intervals: [0, 4, 10, 14, 21] },
+            { num: 'vi', suffix: 'm11', intervals: [0, 3, 10, 14, 17] },
+            { num: 'vii°', suffix: 'm11♭5', intervals: [0, 3, 6, 10, 17] },
+            { num: 'I', suffix: '6/9', intervals: [0, 4, 9, 14, 19] },
+          ],
+          quartal: [
+            { num: 'I', suffix: '4th', intervals: [0, 5, 10, 15] },
+            { num: 'ii', suffix: '4th', intervals: [0, 5, 10, 15] },
+            { num: 'iii', suffix: '4th', intervals: [0, 5, 10, 15] },
+            { num: 'IV', suffix: '4th', intervals: [0, 5, 10, 15] },
+            { num: 'V', suffix: '4th', intervals: [0, 5, 10, 15] },
+            { num: 'vi', suffix: '4th', intervals: [0, 5, 10, 15] },
+            { num: 'vii', suffix: '4th', intervals: [0, 5, 10, 15] },
+            { num: 'I', suffix: 'wide', intervals: [-5, 0, 5, 10] },
+          ],
+          power: [
+            { num: 'I', suffix: '5', intervals: [-12, 0, 7, 12] },
+            { num: 'ii', suffix: '5', intervals: [-12, 0, 7, 12] },
+            { num: 'iii', suffix: '5', intervals: [-12, 0, 7, 12] },
+            { num: 'IV', suffix: '5', intervals: [-12, 0, 7, 12] },
+            { num: 'V', suffix: '5', intervals: [-12, 0, 7, 12] },
+            { num: 'vi', suffix: '5', intervals: [-12, 0, 7, 12] },
+            { num: 'vii', suffix: 'dim5', intervals: [-12, 0, 6, 12] },
+            { num: 'I', suffix: 'oct', intervals: [-12, 0, 12] },
+          ],
+          triads: [
+            { num: 'I', suffix: '', intervals: [0, 4, 7] },
+            { num: 'ii', suffix: 'm', intervals: [0, 3, 7] },
+            { num: 'iii', suffix: 'm', intervals: [0, 3, 7] },
+            { num: 'IV', suffix: '', intervals: [0, 4, 7] },
+            { num: 'V', suffix: '', intervals: [0, 4, 7] },
+            { num: 'vi', suffix: 'm', intervals: [0, 3, 7] },
+            { num: 'vii°', suffix: 'dim', intervals: [0, 3, 6] },
+            { num: 'I', suffix: 'hi', intervals: [12, 16, 19] },
+          ],
+        },
+        minor: {
+          lush9: [
+            { num: 'i', suffix: 'm9', intervals: [0, 3, 7, 10, 14] },
+            { num: 'ii°', suffix: 'm7♭5', intervals: [0, 3, 6, 10] },
+            { num: 'III', suffix: 'maj9', intervals: [0, 4, 7, 11, 14] },
+            { num: 'iv', suffix: 'm9', intervals: [0, 3, 7, 10, 14] },
+            { num: 'v', suffix: 'm11', intervals: [0, 3, 7, 10, 17] },
+            { num: 'VI', suffix: 'add9', intervals: [0, 4, 7, 14] },
+            { num: 'VII', suffix: '7sus4', intervals: [0, 5, 7, 10] },
+            { num: 'i', suffix: 'sus2', intervals: [0, 2, 7, 12] },
+          ],
+          lofi7: [
+            { num: 'i', suffix: 'm7', intervals: [0, 3, 7, 10] },
+            { num: 'ii°', suffix: 'm7♭5', intervals: [0, 3, 6, 10] },
+            { num: 'III', suffix: 'maj7', intervals: [0, 4, 7, 11] },
+            { num: 'iv', suffix: 'm7', intervals: [0, 3, 7, 10] },
+            { num: 'v', suffix: 'm7', intervals: [0, 3, 7, 10] },
+            { num: 'VI', suffix: 'maj7', intervals: [0, 4, 7, 11] },
+            { num: 'VII', suffix: '7', intervals: [0, 4, 7, 10] },
+            { num: 'i', suffix: 'm9', intervals: [0, 3, 7, 10, 14] },
+          ],
+          open: [
+            { num: 'i', suffix: 'm', intervals: [0, 7, 15, 19] },
+            { num: 'ii°', suffix: 'dim', intervals: [0, 6, 12, 15] },
+            { num: 'III', suffix: '', intervals: [0, 7, 12, 16] },
+            { num: 'iv', suffix: 'm', intervals: [0, 7, 15, 19] },
+            { num: 'v', suffix: 'm', intervals: [0, 7, 15, 19] },
+            { num: 'VI', suffix: '2', intervals: [0, 7, 12, 14] },
+            { num: 'VII', suffix: '', intervals: [0, 7, 12, 16] },
+            { num: 'i', suffix: 'oct', intervals: [-12, 0, 7, 12] },
+          ],
+          worship: [
+            { num: 'i', suffix: 'm7', intervals: [-12, 0, 7, 10, 15] },
+            { num: 'ii°', suffix: 'm7♭5', intervals: [0, 6, 10, 15] },
+            { num: 'III', suffix: '2', intervals: [-12, 0, 7, 14, 16] },
+            { num: 'iv', suffix: 'm9', intervals: [-12, 0, 7, 10, 14] },
+            { num: 'v', suffix: 'm7', intervals: [-12, 0, 7, 10, 15] },
+            { num: 'VI', suffix: 'maj7', intervals: [-12, 0, 7, 11, 16] },
+            { num: 'VII', suffix: 'sus', intervals: [-12, 0, 5, 7, 12] },
+            { num: 'i', suffix: 'sus2', intervals: [-12, 0, 2, 7, 12] },
+          ],
+          jazz: [
+            { num: 'i', suffix: 'm11', intervals: [0, 3, 10, 14, 17] },
+            { num: 'ii°', suffix: 'm11♭5', intervals: [0, 3, 6, 10, 17] },
+            { num: 'III', suffix: 'maj13', intervals: [0, 4, 11, 14, 21] },
+            { num: 'iv', suffix: 'm13', intervals: [0, 3, 10, 14, 21] },
+            { num: 'v', suffix: 'm11', intervals: [0, 3, 10, 14, 17] },
+            { num: 'VI', suffix: 'maj9#11', intervals: [0, 4, 11, 14, 18] },
+            { num: 'VII', suffix: '13', intervals: [0, 4, 10, 14, 21] },
+            { num: 'i', suffix: 'm6/9', intervals: [0, 3, 9, 14, 19] },
+          ],
+          quartal: [
+            { num: 'i', suffix: '4th', intervals: [0, 5, 10, 15] },
+            { num: 'ii°', suffix: '4th', intervals: [0, 5, 10, 15] },
+            { num: 'III', suffix: '4th', intervals: [0, 5, 10, 15] },
+            { num: 'iv', suffix: '4th', intervals: [0, 5, 10, 15] },
+            { num: 'v', suffix: '4th', intervals: [0, 5, 10, 15] },
+            { num: 'VI', suffix: '4th', intervals: [0, 5, 10, 15] },
+            { num: 'VII', suffix: '4th', intervals: [0, 5, 10, 15] },
+            { num: 'i', suffix: 'wide', intervals: [-5, 0, 5, 10] },
+          ],
+          power: [
+            { num: 'i', suffix: '5', intervals: [-12, 0, 7, 12] },
+            { num: 'ii°', suffix: 'dim5', intervals: [-12, 0, 6, 12] },
+            { num: 'III', suffix: '5', intervals: [-12, 0, 7, 12] },
+            { num: 'iv', suffix: '5', intervals: [-12, 0, 7, 12] },
+            { num: 'v', suffix: '5', intervals: [-12, 0, 7, 12] },
+            { num: 'VI', suffix: '5', intervals: [-12, 0, 7, 12] },
+            { num: 'VII', suffix: '5', intervals: [-12, 0, 7, 12] },
+            { num: 'i', suffix: 'oct', intervals: [-12, 0, 12] },
+          ],
+          triads: [
+            { num: 'i', suffix: 'm', intervals: [0, 3, 7] },
+            { num: 'ii°', suffix: 'dim', intervals: [0, 3, 6] },
+            { num: 'III', suffix: '', intervals: [0, 4, 7] },
+            { num: 'iv', suffix: 'm', intervals: [0, 3, 7] },
+            { num: 'v', suffix: 'm', intervals: [0, 3, 7] },
+            { num: 'VI', suffix: '', intervals: [0, 4, 7] },
+            { num: 'VII', suffix: '', intervals: [0, 4, 7] },
+            { num: 'i', suffix: 'hi', intervals: [12, 15, 19] },
+          ],
+        },
+      };
+
+      // ==================== DOM ====================
+      const statusDot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+      const wakeLockBtn = document.getElementById('wakeLockBtn');
+      const stageLockBtn = document.getElementById('stageLockBtn');
+      const stageLockIcon = document.getElementById('stageLockIcon');
+      const stageLockLabel = document.getElementById('stageLockLabel');
+      const lockableArea = document.getElementById('lockableArea');
+
+      const tabStageBtn = document.getElementById('tabStageBtn');
+      const tabChordsBtn = document.getElementById('tabChordsBtn');
+      const tabMixBtn = document.getElementById('tabMixBtn');
+      const stagePanel = document.getElementById('stagePanel');
+      const chordsPanel = document.getElementById('chordsPanel');
+      const mixPanel = document.getElementById('mixPanel');
+
+      const liveKeyBadge = document.getElementById('liveKeyBadge');
+      const liveModeLabel = document.getElementById('liveModeLabel');
+      const fadeToggleBtn = document.getElementById('fadeToggleBtn');
+      const fadeBtnIcon = document.getElementById('fadeBtnIcon');
+      const fadeBtnLabel = document.getElementById('fadeBtnLabel');
+      const chordFadeBtn = document.getElementById('chordFadeBtn');
+      const chordFadeIcon = document.getElementById('chordFadeIcon');
+      const chordFadeLabel = document.getElementById('chordFadeLabel');
+      const stopAllBtn = document.getElementById('stopAllBtn');
+
+      const masterVolSlider = document.getElementById('masterVolSlider');
+      const masterVolVal = document.getElementById('masterVolVal');
+      const droneXyPad = document.getElementById('droneXyPad');
+      const droneXyV = document.getElementById('droneXyV');
+      const droneXyH = document.getElementById('droneXyH');
+      const droneXyDot = document.getElementById('droneXyDot');
+      const droneXyReadout = document.getElementById('droneXyReadout');
+      const chordXyPad = document.getElementById('chordXyPad');
+      const chordXyV = document.getElementById('chordXyV');
+      const chordXyH = document.getElementById('chordXyH');
+      const chordXyDot = document.getElementById('chordXyDot');
+      const chordXyReadout = document.getElementById('chordXyReadout');
+      const scopeCanvas = document.getElementById('scopeCanvas');
+      const scopeCtx = scopeCanvas.getContext('2d');
+      const nowPlayingLabel = document.getElementById('nowPlayingLabel');
+
+      const droneVoiceSelect = document.getElementById('droneVoiceSelect');
+      const chordVolSlider = document.getElementById('chordVolSlider');
+      const chordVolVal = document.getElementById('chordVolVal');
+      const droneOctBtns = document.querySelectorAll('.drone-oct-btn');
+      const chordOctBtns = document.querySelectorAll('.chord-oct-btn');
+      const scaleSelect = document.getElementById('scaleSelect');
+      const keyButtons = document.getElementById('keyButtons');
+      const layerBtns = document.querySelectorAll('.layer-btn');
+      const customLoopInput = document.getElementById('customLoopInput');
+      const uploadLabel = document.getElementById('uploadLabel');
+
+      const textureSelect = document.getElementById('textureSelect');
+      const lowCutSlider = document.getElementById('lowCutSlider');
+      const lowCutVal = document.getElementById('lowCutVal');
+      const shimmerSlider = document.getElementById('shimmerSlider');
+      const shimmerVal = document.getElementById('shimmerVal');
+      const reverbSlider = document.getElementById('reverbSlider');
+      const reverbVal = document.getElementById('reverbVal');
+      const highCutSlider = document.getElementById('highCutSlider');
+      const highCutVal = document.getElementById('highCutVal');
+      const modSlider = document.getElementById('modSlider');
+      const modVal = document.getElementById('modVal');
+      const modRateSlider = document.getElementById('modRateSlider');
+      const modRateVal = document.getElementById('modRateVal');
+      const texVolSlider = document.getElementById('texVolSlider');
+      const texVolVal = document.getElementById('texVolVal');
+
+      const setlistItemsEl = document.getElementById('setlistItems');
+      const songTitleInput = document.getElementById('songTitleInput');
+      const addSongBtn = document.getElementById('addSongBtn');
+      const nextSongBtn = document.getElementById('nextSongBtn');
+
+
+      const chordVoiceSelect = document.getElementById('chordVoiceSelect');
+      const droneEqGrid = document.getElementById('droneEqGrid');
+      const resetDroneEqBtn = document.getElementById('resetDroneEqBtn');
+      const chordEqGrid = document.getElementById('chordEqGrid');
+      const resetChordEqBtn = document.getElementById('resetChordEqBtn');
+      const voicingSelect = document.getElementById('voicingSelect');
+      const holdToggleBtn = document.getElementById('holdToggleBtn');
+      const padGrid = document.getElementById('padGrid');
+
+      // ==================== STATE ====================
+      let rootIdx = 0; // C
+      let scale = 'major';
+      let voicing = 'worship';
+      let holdMode = true;
+      let isPlaying = false;
+      let dronePlaying = false;
+      let lastPadIdx = 0;
+      let stageLocked = false;
+      let wakeLockSentinel = null;
+
+      let layers = { sub: true, root: true, fifth: true, octave: false };
+      let masterVol = 0.75;
+      let toneFreq = 1350;
+      let chordVol = 0.80;
+      let chordToneFreq = 1800;
+      const HC_MIN = 1000;
+      const HC_MAX = 18000;
+      let lowCutFreq = 95;
+      let highCutFreq = 12000;
+      let shimmerAmt = 0.35;
+      let reverbMix = 0.65;
+      let fadeTime = 2.5;
+      const TONE_MIN = 200;
+      const TONE_MAX = 6500;
+      const EQ_BANDS = [
+        { freq: 100, label: '100', type: 'lowshelf' },
+        { freq: 320, label: '320', type: 'peaking' },
+        { freq: 1000, label: '1k', type: 'peaking' },
+        { freq: 3200, label: '3.2k', type: 'peaking' },
+        { freq: 8000, label: '8k', type: 'highshelf' },
+      ];
+      let droneVoice = 'warm';
+      let chordVoice = 'warm';
+      let dronePresence = 0;
+      let chordPresence = 0;
+      let droneEqGains = [0, 0, 0, 0, 0];
+      let chordEqGains = [0, 0, 0, 0, 0];
+      let droneOctave = 0;
+      let chordOctave = 0;
+      let droneAttack = 2.0;
+      let droneRelease = 2.5;
+      let chordAttack = 0.55;
+      let chordRelease = 1.6;
+      let modAmt = 0.35;
+      let modRate = 0.35;
+      let smoothAmt = 0.55;
+      let chordSmoothAmt = 0.50;
+      let droneResQ = 0.6;
+      let chordResQ = 0.7;
+      let texMode = 'off';
+      let texVol = 0.25;
+
+      let activePadIdx = -1;
+      let activeSongIdx = -1;
+      let customBuffers = {}; // key: rootIdx -> AudioBuffer
+
+      let setlist = [
+        { title: 'Opening Ambient', rootIdx: 7, scale: 'major', toneFreq: 1100 },
+        { title: 'Mid Set Anthem', rootIdx: 2, scale: 'major', toneFreq: 1850 },
+        { title: 'Quiet Moment', rootIdx: 0, scale: 'minor', toneFreq: 850 },
+      ];
+
+      // Load saved state
+      try {
+        const saved = JSON.parse(localStorage.getItem('pro_live_pad_v1') || '{}');
+        if (Array.isArray(saved.setlist) && saved.setlist.length) setlist = saved.setlist;
+        if (typeof saved.rootIdx === 'number') rootIdx = saved.rootIdx % 12;
+        if (saved.scale === 'major' || saved.scale === 'minor') scale = saved.scale;
+        if (typeof saved.toneFreq === 'number') toneFreq = saved.toneFreq;
+        if (typeof saved.lowCutFreq === 'number') lowCutFreq = Math.max(20, Math.min(800, saved.lowCutFreq));
+        if (typeof saved.highCutFreq === 'number') highCutFreq = Math.max(HC_MIN, Math.min(HC_MAX, saved.highCutFreq));
+        if (typeof saved.fadeTime === 'number') fadeTime = saved.fadeTime;
+        if (typeof saved.droneAttack === 'number') droneAttack = saved.droneAttack;
+        if (typeof saved.droneRelease === 'number') droneRelease = saved.droneRelease;
+        if (typeof saved.chordAttack === 'number') chordAttack = saved.chordAttack;
+        if (typeof saved.chordRelease === 'number') chordRelease = saved.chordRelease;
+        if (typeof saved.droneOctave === 'number') droneOctave = Math.max(-2, Math.min(2, saved.droneOctave));
+        if (typeof saved.chordOctave === 'number') chordOctave = Math.max(-2, Math.min(2, saved.chordOctave));
+        if (typeof saved.droneVoice === 'string') droneVoice = saved.droneVoice;
+        if (typeof saved.chordVol === 'number') chordVol = saved.chordVol;
+        if (typeof saved.chordToneFreq === 'number') chordToneFreq = saved.chordToneFreq;
+        if (typeof saved.chordVoice === 'string') chordVoice = saved.chordVoice;
+        if (typeof saved.modAmt === 'number') modAmt = saved.modAmt;
+        if (typeof saved.modRate === 'number') modRate = saved.modRate;
+        if (typeof saved.smoothAmt === 'number') smoothAmt = saved.smoothAmt;
+        if (typeof saved.chordSmoothAmt === 'number') chordSmoothAmt = saved.chordSmoothAmt;
+        if (typeof saved.droneResQ === 'number') droneResQ = saved.droneResQ;
+        if (typeof saved.chordResQ === 'number') chordResQ = saved.chordResQ;
+        if (typeof saved.dronePresence === 'number') dronePresence = saved.dronePresence;
+        if (typeof saved.chordPresence === 'number') chordPresence = saved.chordPresence;
+        if (Array.isArray(saved.droneEqGains) && saved.droneEqGains.length === 5) droneEqGains = saved.droneEqGains;
+        if (Array.isArray(saved.chordEqGains) && saved.chordEqGains.length === 5) chordEqGains = saved.chordEqGains;
+      } catch (e) {}
+
+      function freqToToneSlider(hz) {
+        const clamped = Math.max(TONE_MIN, Math.min(TONE_MAX, hz));
+        return Math.round(1000 * (Math.log(clamped / TONE_MIN) / Math.log(TONE_MAX / TONE_MIN)));
+      }
+
+      function toneSliderToFreq(val) {
+        const norm = Math.max(0, Math.min(1, val / 1000));
+        return TONE_MIN * Math.pow(TONE_MAX / TONE_MIN, norm);
+      }
+
+      function renderOctaveButtons() {
+        droneOctBtns.forEach((b) => {
+          const active = parseInt(b.dataset.oct, 10) === droneOctave;
+          b.className = active
+            ? 'drone-oct-btn py-1.5 rounded-lg font-mono text-xs font-semibold bg-emerald-500 text-zinc-950 border border-emerald-400 cursor-pointer'
+            : 'drone-oct-btn py-1.5 rounded-lg font-mono text-xs font-semibold bg-surface-950 hover:bg-surface-850 border border-zinc-800 text-zinc-400 cursor-pointer';
+        });
+        chordOctBtns.forEach((b) => {
+          const active = parseInt(b.dataset.oct, 10) === chordOctave;
+          b.className = active
+            ? 'chord-oct-btn py-1.5 rounded-lg font-mono text-xs font-semibold bg-emerald-500 text-zinc-950 border border-emerald-400 cursor-pointer'
+            : 'chord-oct-btn py-1.5 rounded-lg font-mono text-xs font-semibold bg-surface-950 hover:bg-surface-850 border border-zinc-800 text-zinc-400 cursor-pointer';
+        });
+      }
+
+      scaleSelect.value = scale;
+      function formatDb(v) {
+        return `${v > 0 ? '+' : ''}${Number(v).toFixed(1).replace(/\.0$/, '')} dB`;
+      }
+      droneVoiceSelect.value = droneVoice;
+      chordVoiceSelect.value = chordVoice;
+      renderOctaveButtons();
+      chordVolSlider.value = String(chordVol);
+      chordVolVal.textContent = `${Math.round(chordVol * 100)}%`;
+      lowCutSlider.value = lowCutFreq;
+      lowCutVal.textContent = `${lowCutFreq} Hz`;
+      function freqToHcSlider(hz) {
+        return Math.round(1000 * (Math.log(Math.max(HC_MIN, Math.min(HC_MAX, hz)) / HC_MIN) / Math.log(HC_MAX / HC_MIN)));
+      }
+      function hcSliderToFreq(val) {
+        return HC_MIN * Math.pow(HC_MAX / HC_MIN, Math.max(0, Math.min(1, val / 1000)));
+      }
+      highCutSlider.value = String(freqToHcSlider(highCutFreq));
+      highCutVal.textContent = formatHz(highCutFreq);
+      modSlider.value = String(modAmt);
+      modVal.textContent = `${Math.round(modAmt * 100)}%`;
+      modRateSlider.value = String(modRate);
+      modRateVal.textContent = `${modRate.toFixed(2)} Hz`;
+
+      function saveState() {
+        try {
+          localStorage.setItem('pro_live_pad_v1', JSON.stringify({
+            setlist, rootIdx, scale, toneFreq, lowCutFreq, highCutFreq,
+            droneAttack, droneRelease, chordAttack, chordRelease,
+            droneVoice, chordVoice, droneOctave, chordOctave, chordVol, chordToneFreq,
+            modAmt, modRate, smoothAmt, chordSmoothAmt, droneResQ, chordResQ, dronePresence, chordPresence, droneEqGains, chordEqGains,
+          }));
+        } catch (e) {}
+      }
+
+      function formatHz(hz) {
+        return hz >= 1000 ? `${(hz / 1000).toFixed(2)} kHz` : `${Math.round(hz)} Hz`;
+      }
+
+      function midiToFreq(m) {
+        return 440 * Math.pow(2, (m - 69) / 12);
+      }
+
+      // ==================== PRO STEREO WEB AUDIO ENGINE ====================
+      let ctx = null;
+      let droneBus = null;
+      let chordBus = null;
+      let shimmerBus = null;
+      let chordShimmerBus = null;
+      let hpfNode = null;
+      let lpf1 = null;
+      let lpf2 = null;
+      let smoothDip = null;
+      let chordSmoothDip = null;
+      let chordHpf = null;
+      let chordLpf = null;
+      let dronePresenceNode = null;
+      let chordPresenceNode = null;
+      let droneEqNodes = [];
+      let chordEqNodes = [];
+      let shaperNode = null;
+      let dryGain = null;
+      let wetGain = null;
+      let convolver = null;
+      let masterHighCut = null;
+      let limiter = null;
+      let masterGain = null;
+      let analyser = null;
+      let scopeData = null;
+
+      let driftLfo = null;
+      let driftGain = null;
+      let driftLfo2 = null;
+      let filterLfo = null;
+      let filterLfo2 = null;
+      let filterLfoGain = null;
+
+      let activeDroneVoices = [];
+      let activeChordVoices = [];
+      let activeLoopSource = null;
+      let activeLoopGain = null;
+      let texSource = null;
+      let texGain = null;
+      let texLfo = null;
+      let texLfoGain = null;
+
+      function texSliderToGain(val, mode) {
+        if (val <= 0.001) return 0;
+        // Exponential / log-like curve for whisper-fine control at low levels
+        const curved = Math.pow(val, 2.6);
+        const mult = mode === 'hiss' ? 0.25 : mode === 'room' ? 0.55 : mode === 'night' ? 0.16 : 0.75;
+        return curved * mult;
+      }
+      let scopeRaf = null;
+
+      function createSaturationCurve(amount = 0.25) {
+        const k = amount * 18;
+        const n = 512;
+        const curve = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+          const x = (i * 2) / n - 1;
+          curve[i] = ((1 + k) * x) / (1 + k * Math.abs(x));
+        }
+        return curve;
+      }
+
+      function createStereoHallIR(audioCtx, seconds = 5.0, decay = 2.2) {
+        const rate = audioCtx.sampleRate;
+        const len = Math.floor(rate * seconds);
+        const ir = audioCtx.createBuffer(2, len, rate);
+        for (let ch = 0; ch < 2; ch++) {
+          const d = ir.getChannelData(ch);
+          let lp = 0;
+          for (let i = 0; i < len; i++) {
+            const t = i / len;
+            const env = Math.pow(1 - t, decay) * Math.min(1, i / (rate * 0.04));
+            const noise = Math.random() * 2 - 1;
+            // Smooth high damping inside the reverb tail for silky warmth
+            lp = lp * 0.35 + noise * 0.65;
+            d[i] = lp * env;
+          }
+        }
+        return ir;
+      }
+
+      // ==================== IPHONE SILENT SWITCH ====================
+      // iOS mutes Web Audio while the phone is on silent, unless the page counts as media playback.
+      // iOS 16.4+ has a setting for that. Older versions need a silent <audio> track playing alongside.
+      const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent)
+        || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1); // iPads can report as Macs
+      let silentTrack = null;
+
+      function createSilentTrack() {
+        const rate = 44100;
+        const bytes = rate * 4; // one second of 16-bit stereo; a new buffer is all zeros, which is silence
+        const view = new DataView(new ArrayBuffer(44 + bytes));
+        const text = (at, str) => { for (let i = 0; i < str.length; i++) view.setUint8(at + i, str.charCodeAt(i)); };
+        text(0, 'RIFF');
+        view.setUint32(4, 36 + bytes, true);
+        text(8, 'WAVEfmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 2, true);
+        view.setUint32(24, rate, true);
+        view.setUint32(28, rate * 4, true);
+        view.setUint16(32, 4, true);
+        view.setUint16(34, 16, true);
+        text(36, 'data');
+        view.setUint32(40, bytes, true);
+
+        const el = document.createElement('audio');
+        el.setAttribute('x-webkit-airplay', 'deny');
+        el.loop = true;
+        el.src = URL.createObjectURL(new Blob([view], { type: 'audio/wav' }));
+        return el;
+      }
+
+      function playThroughSilentSwitch() {
+        if (navigator.audioSession) {
+          try { navigator.audioSession.type = 'playback'; } catch (e) {}
+          return;
+        }
+        if (!isIOS) return;
+        if (!silentTrack) silentTrack = createSilentTrack();
+        if (silentTrack.paused) silentTrack.play().catch(() => {});
+      }
+
+      // Restart audio that is waiting for a tap, or that iOS stopped for a call or an app switch.
+      function wakeAudio() {
+        if (!ctx) return;
+        playThroughSilentSwitch();
+        if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
+      }
+
+      // Phones may only allow sound when the finger lifts, so try again on release.
+      ['pointerup', 'touchend', 'click'].forEach((type) => {
+        window.addEventListener(type, wakeAudio, { capture: true, passive: true });
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) wakeAudio();
+        else if (silentTrack) silentTrack.pause(); // no lock-screen player for a silent track
+      });
+
+      function ensureAudio() {
+        if (ctx) {
+          wakeAudio();
+          return ctx;
+        }
+        playThroughSilentSwitch(); // must come before the audio context is created
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+
+        droneBus = ctx.createGain();
+        droneBus.gain.value = masterVol;
+
+        chordBus = ctx.createGain();
+        chordBus.gain.value = chordVol;
+
+        shimmerBus = ctx.createGain();
+        shimmerBus.gain.value = masterVol * shimmerAmt * 1.45;
+
+        chordShimmerBus = ctx.createGain();
+        chordShimmerBus.gain.value = chordVol * shimmerAmt * 1.45;
+
+        // High-pass mix EQ (keeps bass/kick clean)
+        hpfNode = ctx.createBiquadFilter();
+        hpfNode.type = 'highpass';
+        hpfNode.frequency.value = lowCutFreq;
+        hpfNode.Q.value = 0.7;
+
+        // Cascaded 24 dB/oct low-pass filter (analog warmth)
+        lpf1 = ctx.createBiquadFilter();
+        lpf1.type = 'lowpass';
+        lpf1.frequency.value = toneFreq;
+        lpf1.Q.value = droneResQ;
+
+        lpf2 = ctx.createBiquadFilter();
+        lpf2.type = 'lowpass';
+        lpf2.frequency.value = toneFreq * 1.12;
+        lpf2.Q.value = 0.65;
+
+        // Subtle warm saturation
+        shaperNode = ctx.createWaveShaper();
+        shaperNode.curve = createSaturationCurve(0.08 + (1 - smoothAmt) * 0.2);
+        shaperNode.oversample = '2x';
+
+        // Stereo Hall Reverb
+        dryGain = ctx.createGain();
+        wetGain = ctx.createGain();
+        convolver = ctx.createConvolver();
+        convolver.buffer = createStereoHallIR(ctx, 6.5, 1.75);
+
+        // Output glue compressor / limiter
+        limiter = ctx.createDynamicsCompressor();
+        limiter.threshold.value = -10;
+        limiter.knee.value = 8;
+        limiter.ratio.value = 8;
+        limiter.attack.value = 0.01;
+        limiter.release.value = 0.25;
+
+        masterGain = ctx.createGain();
+        masterGain.gain.value = isPlaying ? 1.0 : 0.0001;
+
+        analyser = ctx.createAnalyser();
+        analyser.fftSize = 1024;
+        scopeData = new Uint8Array(analyser.frequencyBinCount);
+
+        // Independent Chord EQ / Tone filter
+        chordHpf = ctx.createBiquadFilter();
+        chordHpf.type = 'highpass';
+        chordHpf.frequency.value = lowCutFreq;
+        chordHpf.Q.value = 0.7;
+
+        chordLpf = ctx.createBiquadFilter();
+        chordLpf.type = 'lowpass';
+        chordLpf.frequency.value = chordToneFreq;
+        chordLpf.Q.value = chordResQ;
+
+        // Presence shelf filters (3.2 kHz brightness/air)
+        dronePresenceNode = ctx.createBiquadFilter();
+        dronePresenceNode.type = 'highshelf';
+        dronePresenceNode.frequency.value = 1800;
+        dronePresenceNode.gain.value = dronePresence;
+
+        chordPresenceNode = ctx.createBiquadFilter();
+        chordPresenceNode.type = 'highshelf';
+        chordPresenceNode.frequency.value = 1800;
+        chordPresenceNode.gain.value = chordPresence;
+
+        // 5-band Graphic EQ nodes for Drone & Chords separately
+        droneEqNodes = EQ_BANDS.map((b, i) => {
+          const f = ctx.createBiquadFilter();
+          f.type = b.type;
+          f.frequency.value = b.freq;
+          if (b.type === 'peaking') f.Q.value = 1.25;
+          f.gain.value = droneEqGains[i] || 0;
+          return f;
+        });
+        chordEqNodes = EQ_BANDS.map((b, i) => {
+          const f = ctx.createBiquadFilter();
+          f.type = b.type;
+          f.frequency.value = b.freq;
+          if (b.type === 'peaking') f.Q.value = 1.25;
+          f.gain.value = chordEqGains[i] || 0;
+          return f;
+        });
+
+        // Routing chain: Drone -> HPF -> LPF1 -> LPF2 -> Presence -> 5-Band EQ -> Shaper
+        droneBus.connect(hpfNode);
+        hpfNode.connect(lpf1);
+        lpf1.connect(lpf2);
+        smoothDip = ctx.createBiquadFilter();
+        smoothDip.type = 'peaking';
+        smoothDip.frequency.value = 2200;
+        smoothDip.Q.value = 0.6;
+        smoothDip.gain.value = -smoothAmt * 18; // Deep, wide de-harsh softening
+
+        lpf2.connect(smoothDip);
+        smoothDip.connect(dronePresenceNode);
+        let dLast = dronePresenceNode;
+        droneEqNodes.forEach((n) => { dLast.connect(n); dLast = n; });
+        dLast.connect(shaperNode);
+
+        // Routing chain: Chords -> HPF -> LPF -> Presence -> 5-Band EQ -> Shaper
+        chordBus.connect(chordHpf);
+        chordHpf.connect(chordLpf);
+        chordSmoothDip = ctx.createBiquadFilter();
+        chordSmoothDip.type = 'peaking';
+        chordSmoothDip.frequency.value = 2200;
+        chordSmoothDip.Q.value = 0.6;
+        chordSmoothDip.gain.value = -chordSmoothAmt * 18;
+
+        chordLpf.connect(chordSmoothDip);
+        chordSmoothDip.connect(chordPresenceNode);
+        let cLast = chordPresenceNode;
+        chordEqNodes.forEach((n) => { cLast.connect(n); cLast = n; });
+        cLast.connect(shaperNode);
+
+        shimmerBus.connect(convolver); // Drone shimmer scaled by Drone Volume
+        chordShimmerBus.connect(convolver); // Chord shimmer scaled by Chord Volume
+
+        shaperNode.connect(dryGain);
+        shaperNode.connect(convolver);
+        convolver.connect(wetGain);
+
+        masterHighCut = ctx.createBiquadFilter();
+        masterHighCut.type = 'lowpass';
+        masterHighCut.frequency.value = highCutFreq;
+        masterHighCut.Q.value = 0.65;
+
+        dryGain.connect(masterHighCut);
+        wetGain.connect(masterHighCut);
+        masterHighCut.connect(limiter);
+        limiter.connect(masterGain);
+        // Headroom for peaks that pass the limiter, so drone and chords together do not distort
+        const headroom = ctx.createGain();
+        headroom.gain.value = 0.82;
+        masterGain.connect(headroom);
+        headroom.connect(analyser);
+        analyser.connect(ctx.destination);
+
+        // Organic Random Drift (incommensurate dual-LFO interference so it never loops robotically)
+        driftLfo = ctx.createOscillator();
+        driftLfo.type = 'sine';
+        driftLfo.frequency.value = modRate * 0.618;
+        driftLfo2 = ctx.createOscillator();
+        driftLfo2.type = 'triangle';
+        driftLfo2.frequency.value = modRate * 1.13;
+        driftGain = ctx.createGain();
+        driftGain.gain.value = modAmt * 14;
+        driftLfo.connect(driftGain);
+        driftLfo2.connect(driftGain);
+        driftLfo.start();
+        driftLfo2.start();
+
+        // Organic Filter Breathing LFO (modulates both Drone & Chords filters naturally)
+        filterLfo = ctx.createOscillator();
+        filterLfo.type = 'sine';
+        filterLfo.frequency.value = modRate * 0.37;
+        filterLfo2 = ctx.createOscillator();
+        filterLfo2.type = 'sine';
+        filterLfo2.frequency.value = modRate * 0.89;
+        filterLfoGain = ctx.createGain();
+        filterLfoGain.gain.value = modAmt * 340;
+        filterLfo.connect(filterLfoGain);
+        filterLfo2.connect(filterLfoGain);
+        filterLfoGain.connect(lpf1.frequency);
+        filterLfoGain.connect(chordLpf.frequency);
+        filterLfo.start();
+        filterLfo2.start();
+
+        updateReverbMix();
+        startScope();
+        return ctx;
+      }
+
+      function updateReverbMix() {
+        if (!dryGain || !wetGain || !ctx) return;
+        dryGain.gain.setTargetAtTime(Math.max(0.08, 1 - reverbMix * 0.88), ctx.currentTime, 0.06);
+        wetGain.gain.setTargetAtTime(reverbMix * 2.8, ctx.currentTime, 0.06);
+      }
+
+      const VOICE_RECIPES = {
+        warm: (m) => [
+          { type: 'sawtooth', detune: -9 * (0.4 + m), pan: -0.78, g: 0.12 },
+          { type: 'sawtooth', detune: 9 * (0.4 + m), pan: 0.78, g: 0.12 },
+          { type: 'triangle', detune: -4, pan: -0.32, g: 0.38 },
+          { type: 'sine', detune: 4, pan: 0.32, g: 0.44 },
+        ],
+        gentle: (m) => [
+          { type: 'sine', detune: -3 * (0.5 + m), pan: -0.55, g: 0.42 },
+          { type: 'sine', detune: 3 * (0.5 + m), pan: 0.55, g: 0.42 },
+          { type: 'triangle', detune: 0, pan: 0, g: 0.18 },
+        ],
+        velvet: (m) => [
+          { type: 'triangle', detune: -7 * (0.4 + m), pan: -0.72, g: 0.34 },
+          { type: 'triangle', detune: 7 * (0.4 + m), pan: 0.72, g: 0.34 },
+          { type: 'sine', detune: -2, pan: -0.2, g: 0.28 },
+          { type: 'sine', detune: 2, pan: 0.2, g: 0.42 },
+        ],
+        choir: (m) => [
+          { type: 'triangle', detune: -14 * (0.5 + m), pan: -0.85, g: 0.28 },
+          { type: 'triangle', detune: 14 * (0.5 + m), pan: 0.85, g: 0.28 },
+          { type: 'sine', detune: -4, pan: -0.3, g: 0.28, mult: 2 },
+          { type: 'sine', detune: 4, pan: 0.3, g: 0.28 },
+        ],
+        organ: () => [
+          { type: 'sine', detune: 0, pan: 0, g: 0.46 },
+          { type: 'sine', detune: -2, pan: -0.35, g: 0.28, mult: 2 },
+          { type: 'sine', detune: 2, pan: 0.35, g: 0.18, mult: 1.4983 },
+          { type: 'triangle', detune: 0, pan: 0, g: 0.14 },
+        ],
+      };
+
+      // Rich wide stereo unison voice (selectable character)
+      function spawnStereoVoice(midi, targetBus, level, atkSec, includeShimmer = true, presetKey = 'warm', targetShimmerBus = null) {
+        const audio = ensureAudio();
+        if (!audio) return [];
+        const now = audio.currentTime;
+        const freq = midiToFreq(midi);
+
+        const recipe = VOICE_RECIPES[presetKey] || VOICE_RECIPES.warm;
+        const spread = recipe(modAmt);
+
+        const created = [];
+        const vg = audio.createGain();
+        vg.gain.setValueAtTime(0.0001, now);
+        vg.gain.exponentialRampToValueAtTime(Math.max(0.001, level), now + atkSec);
+        vg.connect(targetBus);
+
+        const oscList = [];
+        spread.forEach((cfg) => {
+          const osc = audio.createOscillator();
+          osc.type = cfg.type;
+          osc.frequency.setValueAtTime(freq * (cfg.mult || 1), now);
+          osc.detune.value = cfg.detune;
+          if (driftGain) driftGain.connect(osc.detune);
+
+          const layerG = audio.createGain();
+          layerG.gain.value = cfg.g;
+
+          const panner = audio.createStereoPanner ? audio.createStereoPanner() : null;
+          if (panner) {
+            panner.pan.value = cfg.pan;
+            osc.connect(layerG);
+            layerG.connect(panner);
+            panner.connect(vg);
+          } else {
+            osc.connect(layerG);
+            layerG.connect(vg);
+          }
+          osc.start(now);
+          oscList.push(osc);
+        });
+
+        created.push({ oscList, vg });
+
+        // Soft octave-up shimmer voice routed into its own bus (Drone vs Chord)
+        const activeShimBus = targetShimmerBus || shimmerBus;
+        if (includeShimmer && midi <= 68 && activeShimBus) {
+          const shimG = audio.createGain();
+          shimG.gain.setValueAtTime(0.0001, now);
+          shimG.gain.exponentialRampToValueAtTime(Math.max(0.001, level * 0.45), now + atkSec * 1.4);
+          shimG.connect(activeShimBus);
+
+          const sOsc = audio.createOscillator();
+          sOsc.type = 'sine';
+          sOsc.frequency.setValueAtTime(freq * 2, now);
+          sOsc.detune.value = (Math.random() - 0.5) * 9;
+          sOsc.connect(shimG);
+          sOsc.start(now);
+          created.push({ oscList: [sOsc], vg: shimG });
+        }
+
+        return created;
+      }
+
+      function fadeOutVoices(voiceGroups, relSec) {
+        if (!ctx || !voiceGroups.length) return;
+        const now = ctx.currentTime;
+        const r = Math.max(0.15, relSec);
+        voiceGroups.forEach((group) => {
+          try {
+            group.vg.gain.cancelScheduledValues(now);
+            group.vg.gain.setValueAtTime(Math.max(0.0001, group.vg.gain.value), now);
+            group.vg.gain.exponentialRampToValueAtTime(0.0001, now + r);
+            group.oscList.forEach((o) => o.stop(now + r + 0.1));
+          } catch (e) {}
+        });
+      }
+
+      function stopCustomLoop(relSec = 1.5) {
+        if (activeLoopGain && ctx) {
+          const now = ctx.currentTime;
+          try {
+            activeLoopGain.gain.cancelScheduledValues(now);
+            activeLoopGain.gain.setValueAtTime(Math.max(0.0001, activeLoopGain.gain.value), now);
+            activeLoopGain.gain.exponentialRampToValueAtTime(0.0001, now + relSec);
+            if (activeLoopSource) activeLoopSource.stop(now + relSec + 0.08);
+          } catch (e) {}
+        }
+        activeLoopSource = null;
+        activeLoopGain = null;
+      }
+
+      function triggerDrone() {
+        const audio = ensureAudio();
+        if (!audio) return;
+
+        // Crossfade out previous key using Drone Release
+        fadeOutVoices(activeDroneVoices, droneRelease);
+        activeDroneVoices = [];
+        stopCustomLoop(droneRelease);
+
+        // If user uploaded a custom WAV/MP3 loop for this key, play it!
+        if (customBuffers[rootIdx]) {
+          const src = audio.createBufferSource();
+          src.buffer = customBuffers[rootIdx];
+          src.loop = true;
+          const g = audio.createGain();
+          g.gain.setValueAtTime(0.0001, audio.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.95, audio.currentTime + Math.max(0.05, droneAttack));
+          src.connect(g);
+          g.connect(droneBus);
+          src.start();
+          activeLoopSource = src;
+          activeLoopGain = g;
+          updateStatusUI();
+          return;
+        }
+
+        const baseMidi = 48 + rootIdx - (rootIdx >= 7 ? 12 : 0) + droneOctave * 12; // shifted by Drone Octave
+        const midis = [];
+        if (layers.sub) midis.push({ m: baseMidi - 12, g: 0.24, shim: false });
+        if (layers.root) midis.push({ m: baseMidi, g: 0.22, shim: true });
+        if (layers.fifth) midis.push({ m: baseMidi + 7, g: 0.16, shim: true });
+        if (layers.octave) midis.push({ m: baseMidi + 12, g: 0.12, shim: true });
+
+        if (!midis.length) return;
+        const norm = 1 / Math.sqrt(midis.length);
+        midis.forEach((n) => {
+          const group = spawnStereoVoice(n.m, droneBus, n.g * norm, Math.max(0.05, droneAttack), n.shim, droneVoice, shimmerBus);
+          activeDroneVoices.push(...group);
+        });
+        updateStatusUI();
+      }
+
+      // ==================== CHORD PADS ====================
+      // Spell a scale note with its own letter, so E major shows G#m and not Abm.
+      function spellDegree(degreeIdx, semitone) {
+        const letters = 'CDEFGAB';
+        const letter = letters[(letters.indexOf(NOTE_NAMES[rootIdx][0]) + degreeIdx) % 7];
+        const offset = (rootIdx + semitone - NOTE_NAMES.indexOf(letter) + 18) % 12 - 6;
+        return letter + (offset > 0 ? '#' : 'b').repeat(Math.abs(offset));
+      }
+
+      function getChords() {
+        const scaleSteps = scale === 'major' ? MAJOR_SCALE : MINOR_SCALE;
+        const defs = CHORD_DEFS[scale][voicing];
+        const baseOctave = 48 + rootIdx - (rootIdx >= 8 ? 12 : 0) + chordOctave * 12;
+
+        return defs.map((def, i) => {
+          const degreeIdx = def.degree !== undefined ? def.degree : i < 7 ? i : 0;
+          const semitone = scaleSteps[degreeIdx];
+          const bass = def.bassDegree !== undefined ? `/${spellDegree(def.bassDegree, scaleSteps[def.bassDegree])}` : '';
+          const midiRoot = baseOctave + semitone - (semitone >= 8 ? 12 : 0);
+          return {
+            idx: i,
+            num: def.num,
+            name: `${spellDegree(degreeIdx, semitone)}${def.suffix}${bass}`,
+            midis: def.intervals.map((iv) => midiRoot + iv),
+          };
+        });
+      }
+
+      function triggerPad(idx) {
+        if (stageLocked) return;
+        if (holdMode && activePadIdx === idx) {
+          stopChord();
+          return;
+        }
+        playChord(idx);
+      }
+
+      function playChord(idx) {
+        const chord = getChords()[idx];
+        if (!chord) return;
+
+        const audio = ensureAudio();
+        if (!audio) return;
+        if (!isPlaying) {
+          isPlaying = true;
+          masterGain.gain.setTargetAtTime(1.0, audio.currentTime, 0.08);
+          updateFadeButton();
+        }
+
+        fadeOutVoices(activeChordVoices, chordRelease);
+        activeChordVoices = [];
+
+        const perVoice = 0.21 / Math.sqrt(chord.midis.length);
+        chord.midis.forEach((m) => {
+          const group = spawnStereoVoice(m, chordBus, perVoice, Math.max(0.05, chordAttack), true, chordVoice, chordShimmerBus);
+          activeChordVoices.push(...group);
+        });
+
+        activePadIdx = idx;
+        lastPadIdx = idx;
+        isPlaying = true;
+        renderPads();
+        updateFadeButton();
+        updateStatusUI();
+      }
+
+      // Replay a held chord after its key, scale, set, octave or voice changes.
+      function refreshChord() {
+        if (activePadIdx >= 0) playChord(activePadIdx);
+      }
+
+      function stopChord() {
+        fadeOutVoices(activeChordVoices, chordRelease);
+        activeChordVoices = [];
+        activePadIdx = -1;
+        if (!dronePlaying) isPlaying = false;
+        renderPads();
+        updateFadeButton();
+        updateStatusUI();
+      }
+
+      // ==================== TEXTURES ====================
+      function stopTexture() {
+        if (texSource) {
+          try { texSource.stop(); texSource.disconnect(); } catch (e) {}
+          texSource = null;
+        }
+        if (texLfo) {
+          try { texLfo.stop(); texLfo.disconnect(); } catch (e) {}
+          texLfo = null;
+        }
+        if (texLfoGain) {
+          try { texLfoGain.disconnect(); } catch (e) {}
+          texLfoGain = null;
+        }
+        if (texGain) {
+          try { texGain.disconnect(); } catch (e) {}
+          texGain = null;
+        }
+      }
+
+      function startTexture(type) {
+        stopTexture();
+        if (type === 'off') return;
+        const audio = ensureAudio();
+        if (!audio) return;
+
+        const sr = audio.sampleRate;
+        const len = sr * 6;
+        const buf = audio.createBuffer(2, len, sr);
+        for (let ch = 0; ch < 2; ch++) {
+          const d = buf.getChannelData(ch);
+          if (type === 'hiss') {
+            for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.28;
+          } else if (type === 'rain' || type === 'downpour') {
+            let b0 = 0, b1 = 0, b2 = 0;
+            const whiteMix = type === 'downpour' ? 0.09 : 0.025;
+            for (let i = 0; i < len; i++) {
+              const w = Math.random() * 2 - 1;
+              b0 = 0.997 * b0 + w * 0.029;
+              b1 = 0.985 * b1 + w * 0.032;
+              b2 = 0.950 * b2 + w * 0.048;
+              d[i] = (b0 + b1 + b2 + w * whiteMix) * (type === 'downpour' ? 1.15 : 0.85);
+            }
+          } else if (type === 'ocean' || type === 'room') {
+            let last = 0;
+            for (let i = 0; i < len; i++) {
+              const w = Math.random() * 2 - 1;
+              last = (last + 0.02 * w) / 1.02;
+              d[i] = last * 3.0;
+            }
+          } else if (type === 'wind') {
+            let b0 = 0, b1 = 0;
+            for (let i = 0; i < len; i++) {
+              const w = Math.random() * 2 - 1;
+              b0 = 0.995 * b0 + w * 0.04;
+              b1 = 0.96 * b1 + w * 0.08;
+              d[i] = (b0 + b1) * 1.1;
+            }
+          } else if (type === 'vinyl') {
+            let last = 0;
+            for (let i = 0; i < len; i++) {
+              const w = Math.random() * 2 - 1;
+              last = last * 0.92 + w * 0.08;
+              const pop = Math.random() > 0.9992 ? (Math.random() * 2 - 1) * 0.85 : 0;
+              d[i] = last * 0.3 + pop;
+            }
+          } else if (type === 'night') {
+            // Soft distant summer night crickets pulse bed
+            const f1 = ch === 0 ? 4180 : 4260;
+            for (let i = 0; i < len; i++) {
+              const t = i / sr;
+              const chirpEnv = Math.pow(Math.max(0, Math.sin(t * Math.PI * 1.6 + ch * 1.2)), 6);
+              const pulse = Math.pow(Math.max(0, Math.sin(t * Math.PI * 24)), 2);
+              const noise = (Math.random() * 2 - 1) * 0.015;
+              d[i] = Math.sin(2 * Math.PI * f1 * t) * chirpEnv * pulse * 0.45 + noise;
+            }
+          }
+        }
+
+        texSource = audio.createBufferSource();
+        texSource.buffer = buf;
+        texSource.loop = true;
+
+        const tf = audio.createBiquadFilter();
+        if (type === 'vinyl') {
+          tf.type = 'highpass';
+          tf.frequency.value = 1400;
+        } else if (type === 'wind') {
+          tf.type = 'bandpass';
+          tf.frequency.value = 480;
+          tf.Q.value = 1.8;
+        } else if (type === 'room') {
+          tf.type = 'lowpass';
+          tf.frequency.value = 260;
+        } else if (type === 'ocean') {
+          tf.type = 'lowpass';
+          tf.frequency.value = 650;
+        } else if (type === 'downpour') {
+          tf.type = 'lowpass';
+          tf.frequency.value = 3400;
+        } else if (type === 'night') {
+          tf.type = 'highpass';
+          tf.frequency.value = 2200;
+        } else {
+          tf.type = 'lowpass';
+          tf.frequency.value = type === 'rain' ? 1500 : 3000;
+        }
+
+        texGain = audio.createGain();
+        texGain.gain.value = texSliderToGain(texVol, type);
+
+        texSource.connect(tf);
+        tf.connect(texGain);
+        texGain.connect(masterGain);
+
+        // Slow breathing motion for Ocean Waves & Forest Wind
+        if (type === 'ocean' || type === 'wind') {
+          texLfo = audio.createOscillator();
+          texLfo.type = 'sine';
+          texLfo.frequency.value = type === 'ocean' ? 0.11 : 0.19;
+          texLfoGain = audio.createGain();
+          texLfoGain.gain.value = type === 'ocean' ? 380 : 280;
+          texLfo.connect(texLfoGain);
+          texLfoGain.connect(tf.frequency);
+          texLfo.start();
+        }
+
+        texSource.start();
+      }
+
+      // ==================== INDEPENDENT FADE / STOP ====================
+      function toggleFade() {
+        const audio = ensureAudio();
+        if (!audio) return;
+        const now = audio.currentTime;
+
+        if (!dronePlaying) {
+          dronePlaying = true;
+          isPlaying = true;
+          masterGain.gain.cancelScheduledValues(now);
+          masterGain.gain.setTargetAtTime(1.0, now, 0.08);
+          triggerDrone();
+        } else {
+          dronePlaying = false;
+          fadeOutVoices(activeDroneVoices, droneRelease);
+          stopCustomLoop(droneRelease);
+          activeDroneVoices = [];
+          if (activePadIdx < 0) isPlaying = false;
+        }
+        updateFadeButton();
+        updateStatusUI();
+      }
+
+      function toggleChordFade() {
+        const audio = ensureAudio();
+        if (!audio) return;
+        if (activePadIdx >= 0) {
+          stopChord();
+          if (!dronePlaying) isPlaying = false;
+        } else {
+          triggerPad(lastPadIdx >= 0 ? lastPadIdx : 0);
+        }
+        updateFadeButton();
+        updateStatusUI();
+      }
+
+      function hardStop() {
+        isPlaying = false;
+        dronePlaying = false;
+        if (ctx && masterGain) {
+          const now = ctx.currentTime;
+          masterGain.gain.cancelScheduledValues(now);
+          masterGain.gain.setTargetAtTime(0.0001, now, 0.08);
+        }
+        fadeOutVoices(activeDroneVoices, 0.2);
+        fadeOutVoices(activeChordVoices, 0.2);
+        stopCustomLoop(0.2);
+        stopTexture();
+        texMode = 'off';
+        textureSelect.value = 'off';
+        activeDroneVoices = [];
+        activeChordVoices = [];
+        activePadIdx = -1;
+        renderPads();
+        updateFadeButton();
+        updateStatusUI();
+      }
+
+      // ==================== SCOPE VISUALIZER ====================
+      function resizeScope() {
+        const rect = scopeCanvas.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        scopeCanvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        scopeCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        scopeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function startScope() {
+        if (scopeRaf) cancelAnimationFrame(scopeRaf);
+        const draw = () => {
+          const rect = scopeCanvas.parentElement.getBoundingClientRect();
+          const w = rect.width;
+          const h = rect.height;
+          scopeCtx.clearRect(0, 0, w, h);
+
+          if (analyser && scopeData) {
+            analyser.getByteTimeDomainData(scopeData);
+            scopeCtx.strokeStyle = isPlaying ? '#10b981' : '#3f3f46';
+            scopeCtx.lineWidth = 1.5;
+            scopeCtx.beginPath();
+            const step = w / scopeData.length;
+            for (let i = 0; i < scopeData.length; i++) {
+              const v = (scopeData[i] - 128) / 128;
+              const x = i * step;
+              const y = h / 2 + v * (h * 0.45) * 2.5;
+              if (i === 0) scopeCtx.moveTo(x, y);
+              else scopeCtx.lineTo(x, y);
+            }
+            scopeCtx.stroke();
+          }
+          scopeRaf = requestAnimationFrame(draw);
+        };
+        scopeRaf = requestAnimationFrame(draw);
+      }
+
+      // ==================== UI RENDERING ====================
+      function updateFadeButton() {
+        if (dronePlaying) {
+          fadeBtnLabel.textContent = 'Drone Out';
+          fadeBtnIcon.setAttribute('data-lucide', 'volume-x');
+          fadeToggleBtn.className = 'shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-all cursor-pointer min-w-[104px]';
+        } else {
+          fadeBtnLabel.textContent = 'Drone In';
+          fadeBtnIcon.setAttribute('data-lucide', 'play');
+          fadeToggleBtn.className = 'shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-zinc-950 transition-all cursor-pointer min-w-[104px]';
+        }
+        if (activePadIdx >= 0) {
+          chordFadeLabel.textContent = 'Chord Out';
+          chordFadeIcon.setAttribute('data-lucide', 'volume-x');
+          chordFadeBtn.className = 'shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-zinc-950 transition-all cursor-pointer min-w-[104px]';
+        } else {
+          chordFadeLabel.textContent = 'Chord In';
+          chordFadeIcon.setAttribute('data-lucide', 'music-2');
+          chordFadeBtn.className = 'shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-surface-850 hover:bg-surface-800 border border-zinc-700 text-zinc-200 transition-all cursor-pointer min-w-[104px]';
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function updateStatusUI() {
+        liveKeyBadge.textContent = NOTE_NAMES[rootIdx];
+        const hasLoop = !!customBuffers[rootIdx];
+        liveModeLabel.textContent = `${scale === 'major' ? 'Major' : 'Minor'} • ${hasLoop ? 'Custom Loop' : 'Stereo Pad'}`;
+        uploadLabel.textContent = hasLoop ? 'Loaded' : 'Loop';
+
+        if (isPlaying) {
+          statusDot.className = 'relative w-2 h-2 rounded-full bg-emerald-400 text-emerald-400 inline-block live-dot';
+          statusText.textContent = `Live • Key of ${NOTE_NAMES[rootIdx]}`;
+          const chordText = activePadIdx >= 0 ? ` + ${getChords()[activePadIdx].name}` : '';
+          nowPlayingLabel.textContent = `LIVE  ${NOTE_NAMES[rootIdx]} ${scale.toUpperCase()}${chordText}`;
+          nowPlayingLabel.className = 'absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] text-emerald-400 font-semibold pointer-events-none select-none';
+        } else {
+          statusDot.className = 'relative w-2 h-2 rounded-full bg-zinc-600 inline-block';
+          statusText.textContent = 'Standby';
+          nowPlayingLabel.textContent = 'SILENT';
+          nowPlayingLabel.className = 'absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] text-zinc-500 pointer-events-none select-none';
+        }
+      }
+
+      function renderKeys() {
+        keyButtons.innerHTML = '';
+        NOTE_NAMES.forEach((n, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const active = idx === rootIdx;
+          const hasLoop = !!customBuffers[idx];
+          btn.className = active
+            ? 'py-3 rounded-xl font-mono text-sm font-bold bg-emerald-500 text-zinc-950 shadow-sm cursor-pointer relative'
+            : 'py-3 rounded-xl font-mono text-sm font-semibold bg-surface-950 hover:bg-surface-850 text-zinc-300 border border-zinc-800 cursor-pointer relative';
+          btn.innerHTML = `${n}${hasLoop ? '<span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-amber-400"></span>' : ''}`;
+          btn.addEventListener('click', () => {
+            rootIdx = idx;
+            saveState();
+            renderKeys();
+            renderPads();
+            if (dronePlaying) triggerDrone();
+            refreshChord();
+            updateStatusUI();
+          });
+          keyButtons.appendChild(btn);
+        });
+      }
+
+      function renderPads() {
+        const chords = getChords();
+        padGrid.innerHTML = '';
+        chords.forEach((c) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isActive = c.idx === activePadIdx;
+          btn.className = `pad-btn rounded-2xl border p-4 text-left flex flex-col justify-between min-h-[88px] cursor-pointer ${
+            isActive ? 'pad-active' : 'bg-surface-950 hover:bg-surface-850 border-zinc-800'
+          }`;
+          btn.innerHTML = `
+            <span class="font-mono text-[11px] ${isActive ? 'text-emerald-300 font-semibold' : 'text-zinc-500'}">${c.num}</span>
+            <span class="font-mono font-bold text-lg text-white mt-2">${c.name}</span>
+          `;
+          btn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            triggerPad(c.idx);
+          });
+          // Tapping redraws the pads, so this release never reaches the window listener.
+          btn.addEventListener('touchend', wakeAudio);
+          if (!holdMode) {
+            btn.addEventListener('pointerup', () => stopChord());
+            btn.addEventListener('pointerleave', () => {
+              if (activePadIdx === c.idx) stopChord();
+            });
+          }
+          padGrid.appendChild(btn);
+        });
+      }
+
+      function renderSetlist() {
+        setlistItemsEl.innerHTML = '';
+        setlist.forEach((song, idx) => {
+          const row = document.createElement('div');
+          const active = idx === activeSongIdx;
+          row.className = `flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border transition-colors ${
+            active
+              ? 'bg-emerald-500/15 border-emerald-500/40'
+              : 'bg-surface-950 hover:bg-surface-850 border-zinc-800'
+          }`;
+          row.innerHTML = `
+            <button type="button" class="flex-1 text-left flex items-center gap-3 cursor-pointer song-load">
+              <span class="w-8 h-8 rounded-lg font-mono text-xs font-bold flex items-center justify-center ${
+                active ? 'bg-emerald-500 text-zinc-950' : 'bg-surface-850 text-zinc-300 border border-zinc-800'
+              }">${NOTE_NAMES[song.rootIdx]}</span>
+              <div>
+                <div class="text-xs font-semibold ${active ? 'text-white' : 'text-zinc-200'}">${song.title}</div>
+                <div class="text-[10px] font-mono text-zinc-500">${song.scale === 'major' ? 'Major' : 'Minor'} • ${formatHz(song.toneFreq)}</div>
+              </div>
+            </button>
+            <button type="button" class="p-1.5 text-zinc-600 hover:text-red-400 cursor-pointer song-del" aria-label="Remove song">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          `;
+          row.querySelector('.song-load').addEventListener('click', () => loadSong(idx));
+          row.querySelector('.song-del').addEventListener('click', () => {
+            setlist.splice(idx, 1);
+            if (activeSongIdx === idx) activeSongIdx = -1;
+            else if (activeSongIdx > idx) activeSongIdx--;
+            saveState();
+            renderSetlist();
+          });
+          setlistItemsEl.appendChild(row);
+        });
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function loadSong(idx) {
+        const song = setlist[idx];
+        if (!song) return;
+        activeSongIdx = idx;
+        rootIdx = song.rootIdx;
+        scale = song.scale;
+        toneFreq = song.toneFreq;
+        scaleSelect.value = scale;
+    
+        if (lpf1 && lpf2 && ctx) {
+          lpf1.frequency.setTargetAtTime(toneFreq, ctx.currentTime, 0.2);
+          lpf2.frequency.setTargetAtTime(toneFreq * 1.12, ctx.currentTime, 0.2);
+        }
+
+        syncXyUI();
+        renderKeys();
+        renderPads();
+        renderSetlist();
+        if (dronePlaying) triggerDrone();
+        else toggleFade();
+        refreshChord();
+      }
+
+      // ==================== EVENTS ====================
+      function setActiveTab(tab) {
+        stagePanel.classList.toggle('hidden', tab !== 'drone');
+        chordsPanel.classList.toggle('hidden', tab !== 'chords');
+        mixPanel.classList.toggle('hidden', tab !== 'mix');
+        const activeCls = 'py-2 rounded-lg text-xs sm:text-sm font-semibold bg-surface-800 text-white transition-colors cursor-pointer';
+        const idleCls = 'py-2 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer';
+        tabStageBtn.className = tab === 'drone' ? activeCls : idleCls;
+        tabChordsBtn.className = tab === 'chords' ? activeCls : idleCls;
+        tabMixBtn.className = tab === 'mix' ? activeCls : idleCls;
+      }
+
+      tabStageBtn.addEventListener('click', () => setActiveTab('drone'));
+      tabChordsBtn.addEventListener('click', () => setActiveTab('chords'));
+      tabMixBtn.addEventListener('click', () => setActiveTab('mix'));
+
+      // Keep phone screen awake
+      wakeLockBtn.addEventListener('click', async () => {
+        if (!('wakeLock' in navigator)) return;
+        try {
+          if (wakeLockSentinel) {
+            await wakeLockSentinel.release();
+            wakeLockSentinel = null;
+            wakeLockBtn.className = 'inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-[11px] font-medium bg-surface-900 hover:bg-surface-800 border border-zinc-800 text-zinc-400 transition-colors cursor-pointer';
+          } else {
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+            wakeLockBtn.className = 'inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-[11px] font-semibold bg-amber-500/15 border border-amber-500/40 text-amber-300 transition-colors cursor-pointer';
+            wakeLockSentinel.addEventListener('release', () => {
+              wakeLockSentinel = null;
+              wakeLockBtn.className = 'inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-[11px] font-medium bg-surface-900 hover:bg-surface-800 border border-zinc-800 text-zinc-400 transition-colors cursor-pointer';
+            });
+          }
+        } catch (e) {}
+      });
+
+      // Stage lock (locks accidental key changes while leaving Volume/Tone live!)
+      stageLockBtn.addEventListener('click', () => {
+        stageLocked = !stageLocked;
+        lockableArea.classList.toggle('locked-section', stageLocked);
+        stageLockIcon.setAttribute('data-lucide', stageLocked ? 'lock' : 'unlock');
+        stageLockLabel.textContent = stageLocked ? 'Locked' : 'Lock';
+        stageLockBtn.className = stageLocked
+          ? 'inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-[11px] font-semibold bg-red-500/15 border border-red-500/40 text-red-300 transition-colors cursor-pointer'
+          : 'inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-[11px] font-medium bg-surface-900 hover:bg-surface-800 border border-zinc-800 text-zinc-400 transition-colors cursor-pointer';
+        if (window.lucide) lucide.createIcons();
+      });
+
+      fadeToggleBtn.addEventListener('click', toggleFade);
+      chordFadeBtn.addEventListener('click', toggleChordFade);
+      stopAllBtn.addEventListener('click', hardStop);
+
+      // Drone Volume Slider (independent from Chords!)
+      masterVolSlider.addEventListener('input', () => {
+        masterVol = parseFloat(masterVolSlider.value);
+        masterVolVal.textContent = `${Math.round(masterVol * 100)}%`;
+        if (droneBus && ctx) {
+          droneBus.gain.setTargetAtTime(masterVol, ctx.currentTime, 0.04);
+        }
+        if (shimmerBus && ctx) {
+          shimmerBus.gain.setTargetAtTime(masterVol * shimmerAmt * 1.45, ctx.currentTime, 0.04);
+        }
+      });
+
+      lowCutSlider.addEventListener('input', () => {
+        lowCutFreq = parseInt(lowCutSlider.value, 10);
+        lowCutVal.textContent = `${lowCutFreq} Hz`;
+        if (hpfNode && ctx) hpfNode.frequency.setTargetAtTime(lowCutFreq, ctx.currentTime, 0.05);
+        if (chordHpf && ctx) chordHpf.frequency.setTargetAtTime(lowCutFreq, ctx.currentTime, 0.05);
+        saveState();
+      });
+
+      shimmerSlider.addEventListener('input', () => {
+        shimmerAmt = parseFloat(shimmerSlider.value);
+        shimmerVal.textContent = `${Math.round(shimmerAmt * 100)}%`;
+        if (shimmerBus && ctx) shimmerBus.gain.setTargetAtTime(masterVol * shimmerAmt * 1.45, ctx.currentTime, 0.06);
+        if (chordShimmerBus && ctx) chordShimmerBus.gain.setTargetAtTime(chordVol * shimmerAmt * 1.45, ctx.currentTime, 0.06);
+      });
+
+      reverbSlider.addEventListener('input', () => {
+        reverbMix = parseFloat(reverbSlider.value);
+        reverbVal.textContent = `${Math.round(reverbMix * 100)}%`;
+        updateReverbMix();
+      });
+
+      highCutSlider.addEventListener('input', () => {
+        highCutFreq = hcSliderToFreq(parseFloat(highCutSlider.value));
+        highCutVal.textContent = formatHz(highCutFreq);
+        if (masterHighCut && ctx) masterHighCut.frequency.setTargetAtTime(highCutFreq, ctx.currentTime, 0.04);
+        saveState();
+      });
+
+      modSlider.addEventListener('input', () => {
+        modAmt = parseFloat(modSlider.value);
+        modVal.textContent = `${Math.round(modAmt * 100)}%`;
+        if (driftGain && filterLfoGain && ctx) {
+          driftGain.gain.setTargetAtTime(modAmt * 14, ctx.currentTime, 0.08);
+          filterLfoGain.gain.setTargetAtTime(modAmt * 340, ctx.currentTime, 0.08);
+        }
+        saveState();
+      });
+
+      modRateSlider.addEventListener('input', () => {
+        modRate = parseFloat(modRateSlider.value);
+        modRateVal.textContent = `${modRate.toFixed(2)} Hz`;
+        if (ctx && driftLfo && driftLfo2 && filterLfo && filterLfo2) {
+          const t = ctx.currentTime;
+          driftLfo.frequency.setTargetAtTime(modRate * 0.618, t, 0.1);
+          driftLfo2.frequency.setTargetAtTime(modRate * 1.13, t, 0.1);
+          filterLfo.frequency.setTargetAtTime(modRate * 0.37, t, 0.1);
+          filterLfo2.frequency.setTargetAtTime(modRate * 0.89, t, 0.1);
+        }
+        saveState();
+      });
+
+      textureSelect.addEventListener('change', () => {
+        texMode = textureSelect.value;
+        startTexture(texMode);
+      });
+
+      texVolSlider.addEventListener('input', () => {
+        texVol = parseFloat(texVolSlider.value);
+        texVolVal.textContent = `${Math.round(texVol * 100)}%`;
+        if (texGain && ctx) {
+          texGain.gain.setTargetAtTime(texSliderToGain(texVol, texMode), ctx.currentTime, 0.06);
+        }
+      });
+
+      droneVoiceSelect.addEventListener('change', () => {
+        droneVoice = droneVoiceSelect.value;
+        saveState();
+        if (dronePlaying) triggerDrone();
+      });
+
+      chordVolSlider.addEventListener('input', () => {
+        chordVol = parseFloat(chordVolSlider.value);
+        chordVolVal.textContent = `${Math.round(chordVol * 100)}%`;
+        if (chordBus && ctx) {
+          chordBus.gain.setTargetAtTime(chordVol, ctx.currentTime, 0.04);
+        }
+        if (chordShimmerBus && ctx) {
+          chordShimmerBus.gain.setTargetAtTime(chordVol * shimmerAmt * 1.45, ctx.currentTime, 0.04);
+        }
+        saveState();
+      });
+
+      droneOctBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          droneOctave = parseInt(btn.dataset.oct, 10) || 0;
+          renderOctaveButtons();
+          saveState();
+          if (dronePlaying) triggerDrone();
+        });
+      });
+
+      chordOctBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          chordOctave = parseInt(btn.dataset.oct, 10) || 0;
+          renderOctaveButtons();
+          saveState();
+          renderPads();
+          refreshChord();
+        });
+      });
+
+      scaleSelect.addEventListener('change', () => {
+        scale = scaleSelect.value;
+        saveState();
+        renderPads();
+        refreshChord();
+        updateStatusUI();
+      });
+
+      layerBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const l = btn.dataset.layer;
+          layers[l] = !layers[l];
+          btn.className = layers[l]
+            ? 'layer-btn py-2 rounded-lg text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 cursor-pointer'
+            : 'layer-btn py-2 rounded-lg text-[11px] font-medium bg-surface-950 text-zinc-400 border border-zinc-800 cursor-pointer';
+          if (dronePlaying) triggerDrone();
+        });
+      });
+
+      // Custom WAV/MP3 pad loop uploader per key
+      customLoopInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const audio = ensureAudio();
+        if (!audio) return;
+        try {
+          const arr = await file.arrayBuffer();
+          const decoded = await audio.decodeAudioData(arr);
+          customBuffers[rootIdx] = decoded;
+          renderKeys();
+          updateStatusUI();
+          if (dronePlaying) triggerDrone();
+        } catch (err) {}
+        customLoopInput.value = '';
+      });
+
+      voicingSelect.addEventListener('change', () => {
+        voicing = voicingSelect.value;
+        renderPads();
+        refreshChord();
+      });
+
+      holdToggleBtn.addEventListener('click', () => {
+        holdMode = !holdMode;
+        holdToggleBtn.textContent = `Hold: ${holdMode ? 'On' : 'Off'}`;
+        holdToggleBtn.className = holdMode
+          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 cursor-pointer'
+          : 'px-3 py-1.5 rounded-lg text-xs font-medium bg-surface-850 text-zinc-400 border border-zinc-800 cursor-pointer';
+        renderPads();
+      });
+
+      addSongBtn.addEventListener('click', () => {
+        const title = (songTitleInput.value || '').trim() || `Song in ${NOTE_NAMES[rootIdx]}`;
+        setlist.push({ title, rootIdx, scale, toneFreq });
+        songTitleInput.value = '';
+        activeSongIdx = setlist.length - 1;
+        saveState();
+        renderSetlist();
+      });
+
+      nextSongBtn.addEventListener('click', () => {
+        if (!setlist.length) return;
+        const nextIdx = (activeSongIdx + 1) % setlist.length;
+        loadSong(nextIdx);
+      });
+
+      window.addEventListener('resize', resizeScope);
+      window.addEventListener('beforeunload', hardStop);
+
+      function renderEqGrid(container, gainsArr, nodeArr, isDrone) {
+        container.innerHTML = '';
+        EQ_BANDS.forEach((band, i) => {
+          const col = document.createElement('div');
+          col.className = 'flex flex-col items-center gap-1.5';
+          const valSpan = document.createElement('span');
+          valSpan.className = 'font-mono text-[10px] text-zinc-300 tabular-nums';
+          valSpan.textContent = `${gainsArr[i] > 0 ? '+' : ''}${gainsArr[i]}`;
+
+          const wrap = document.createElement('div');
+          wrap.className = 'h-24 flex items-center justify-center';
+          const slider = document.createElement('input');
+          slider.type = 'range';
+          slider.min = '-12';
+          slider.max = '12';
+          slider.step = '0.5';
+          slider.value = String(gainsArr[i]);
+          slider.className = 'sub-fader w-20 -rotate-90 origin-center';
+          slider.setAttribute('aria-label', `${isDrone ? 'Drone' : 'Chord'} EQ ${band.label} Hz`);
+          slider.addEventListener('input', () => {
+            const v = parseFloat(slider.value);
+            gainsArr[i] = v;
+            valSpan.textContent = `${v > 0 ? '+' : ''}${v}`;
+            const nodes = isDrone ? droneEqNodes : chordEqNodes;
+            if (nodes[i] && ctx) nodes[i].gain.setTargetAtTime(v, ctx.currentTime, 0.04);
+            saveState();
+          });
+
+          const lbl = document.createElement('span');
+          lbl.className = 'font-mono text-[10px] text-zinc-500';
+          lbl.textContent = band.label;
+
+          wrap.appendChild(slider);
+          col.appendChild(valSpan);
+          col.appendChild(wrap);
+          col.appendChild(lbl);
+          container.appendChild(col);
+        });
+      }
+
+      chordVoiceSelect.addEventListener('change', () => {
+        chordVoice = chordVoiceSelect.value;
+        saveState();
+        refreshChord();
+      });
+
+      resetDroneEqBtn.addEventListener('click', () => {
+        droneEqGains = [0, 0, 0, 0, 0];
+        droneEqNodes.forEach((n) => { if (ctx) n.gain.setTargetAtTime(0, ctx.currentTime, 0.05); });
+        renderEqGrid(droneEqGrid, droneEqGains, droneEqNodes, true);
+        saveState();
+      });
+
+      resetChordEqBtn.addEventListener('click', () => {
+        chordEqGains = [0, 0, 0, 0, 0];
+        chordEqNodes.forEach((n) => { if (ctx) n.gain.setTargetAtTime(0, ctx.currentTime, 0.05); });
+        renderEqGrid(chordEqGrid, chordEqGains, chordEqNodes, false);
+        saveState();
+      });
+
+      // ==================== X-Y FILTER PAD SYNC & GESTURES ====================
+      const Q_MIN = 0.3;
+      const Q_MAX = 18.0;
+
+      const droneEnvPad = document.getElementById('droneEnvPad');
+      const droneEnvV = document.getElementById('droneEnvV');
+      const droneEnvH = document.getElementById('droneEnvH');
+      const droneEnvDot = document.getElementById('droneEnvDot');
+      const droneEnvReadout = document.getElementById('droneEnvReadout');
+      const droneCharPad = document.getElementById('droneCharPad');
+      const droneCharV = document.getElementById('droneCharV');
+      const droneCharH = document.getElementById('droneCharH');
+      const droneCharDot = document.getElementById('droneCharDot');
+      const droneCharReadout = document.getElementById('droneCharReadout');
+      const chordEnvPad = document.getElementById('chordEnvPad');
+      const chordEnvV = document.getElementById('chordEnvV');
+      const chordEnvH = document.getElementById('chordEnvH');
+      const chordEnvDot = document.getElementById('chordEnvDot');
+      const chordEnvReadout = document.getElementById('chordEnvReadout');
+      const chordCharPad = document.getElementById('chordCharPad');
+      const chordCharV = document.getElementById('chordCharV');
+      const chordCharH = document.getElementById('chordCharH');
+      const chordCharDot = document.getElementById('chordCharDot');
+      const chordCharReadout = document.getElementById('chordCharReadout');
+
+      function setPadDot(vEl, hEl, dotEl, xPct, yPct) {
+        const x = Math.max(0, Math.min(100, xPct));
+        const y = Math.max(0, Math.min(100, yPct));
+        vEl.style.left = `${x}%`;
+        hEl.style.top = `${y}%`;
+        dotEl.style.left = `${x}%`;
+        dotEl.style.top = `${y}%`;
+      }
+
+      function bindGenericXy(padEl, onMove) {
+        let dragging = false;
+        const apply = (e) => {
+          const r = padEl.getBoundingClientRect();
+          const nx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+          const ny = Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height));
+          onMove(nx, ny);
+          syncXyUI();
+        };
+        padEl.addEventListener('pointerdown', (e) => {
+          dragging = true;
+          padEl.setPointerCapture(e.pointerId);
+          apply(e);
+        });
+        padEl.addEventListener('pointermove', (e) => { if (dragging) apply(e); });
+        padEl.addEventListener('pointerup', () => {
+          if (dragging) { dragging = false; saveState(); }
+        });
+        padEl.addEventListener('pointercancel', () => { dragging = false; });
+      }
+
+      function syncXyUI() {
+        const dx = Math.max(0, Math.min(100, freqToToneSlider(toneFreq) / 10));
+        const dy = Math.max(0, Math.min(100, 100 - ((droneResQ - Q_MIN) / (Q_MAX - Q_MIN)) * 100));
+        droneXyV.style.left = `${dx}%`;
+        droneXyH.style.top = `${dy}%`;
+        droneXyDot.style.left = `${dx}%`;
+        droneXyDot.style.top = `${dy}%`;
+        droneXyReadout.textContent = `${formatHz(toneFreq)} • Q ${droneResQ.toFixed(1)}`;
+
+        const cx = Math.max(0, Math.min(100, freqToToneSlider(chordToneFreq) / 10));
+        const cy = Math.max(0, Math.min(100, 100 - ((chordResQ - Q_MIN) / (Q_MAX - Q_MIN)) * 100));
+        chordXyV.style.left = `${cx}%`;
+        chordXyH.style.top = `${cy}%`;
+        chordXyDot.style.left = `${cx}%`;
+        chordXyDot.style.top = `${cy}%`;
+        chordXyReadout.textContent = `${formatHz(chordToneFreq)} • Q ${chordResQ.toFixed(1)}`;
+
+        // Envelope pads (Attack X, Release Y)
+        setPadDot(droneEnvV, droneEnvH, droneEnvDot, ((droneAttack - 0.05) / 5.95) * 100, 100 - ((droneRelease - 0.1) / 7.9) * 100);
+        droneEnvReadout.textContent = `${droneAttack.toFixed(2).replace(/0$/, '')}s • ${droneRelease.toFixed(1)}s`;
+        setPadDot(chordEnvV, chordEnvH, chordEnvDot, ((chordAttack - 0.05) / 3.95) * 100, 100 - ((chordRelease - 0.1) / 5.9) * 100);
+        chordEnvReadout.textContent = `${chordAttack.toFixed(2).replace(/0$/, '')}s • ${chordRelease.toFixed(1)}s`;
+
+        // Character pads (Presence X -18..+18 dB, Smoothness Y 0..100%)
+        setPadDot(droneCharV, droneCharH, droneCharDot, ((dronePresence + 18) / 36) * 100, 100 - smoothAmt * 100);
+        droneCharReadout.textContent = `${formatDb(dronePresence)} • ${Math.round(smoothAmt * 100)}%`;
+        setPadDot(chordCharV, chordCharH, chordCharDot, ((chordPresence + 18) / 36) * 100, 100 - chordSmoothAmt * 100);
+        chordCharReadout.textContent = `${formatDb(chordPresence)} • ${Math.round(chordSmoothAmt * 100)}%`;
+      }
+
+      bindGenericXy(droneEnvPad, (nx, ny) => {
+        droneAttack = Math.round((0.05 + nx * 5.95) * 20) / 20;
+        droneRelease = Math.round((0.1 + ny * 7.9) * 10) / 10;
+      });
+      bindGenericXy(chordEnvPad, (nx, ny) => {
+        chordAttack = Math.round((0.05 + nx * 3.95) * 20) / 20;
+        chordRelease = Math.round((0.1 + ny * 5.9) * 10) / 10;
+      });
+      bindGenericXy(droneCharPad, (nx, ny) => {
+        dronePresence = Math.round((-18 + nx * 36) * 2) / 2;
+        smoothAmt = ny;
+        if (dronePresenceNode && ctx) dronePresenceNode.gain.setTargetAtTime(dronePresence, ctx.currentTime, 0.04);
+        if (smoothDip && ctx) smoothDip.gain.setTargetAtTime(-smoothAmt * 18, ctx.currentTime, 0.04);
+        if (shaperNode) shaperNode.curve = createSaturationCurve(0.08 + (1 - smoothAmt) * 0.2);
+      });
+      bindGenericXy(chordCharPad, (nx, ny) => {
+        chordPresence = Math.round((-18 + nx * 36) * 2) / 2;
+        chordSmoothAmt = ny;
+        if (chordPresenceNode && ctx) chordPresenceNode.gain.setTargetAtTime(chordPresence, ctx.currentTime, 0.04);
+        if (chordSmoothDip && ctx) chordSmoothDip.gain.setTargetAtTime(-chordSmoothAmt * 18, ctx.currentTime, 0.04);
+      });
+
+      function bindXyPad(padEl, isDrone) {
+        let dragging = false;
+        function applyPointer(e) {
+          const rect = padEl.getBoundingClientRect();
+          const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+          const ny = Math.max(0, Math.min(1, 1 - (e.clientY - rect.top) / rect.height));
+          const freq = toneSliderToFreq(nx * 1000);
+          const q = Math.round((Q_MIN + ny * (Q_MAX - Q_MIN)) * 10) / 10;
+
+          if (isDrone) {
+            toneFreq = freq;
+            droneResQ = q;
+                                    if (lpf1 && lpf2 && ctx) {
+              lpf1.frequency.setTargetAtTime(toneFreq, ctx.currentTime, 0.03);
+              lpf2.frequency.setTargetAtTime(toneFreq * 1.12, ctx.currentTime, 0.03);
+              lpf1.Q.setTargetAtTime(droneResQ, ctx.currentTime, 0.03);
+              lpf2.Q.setTargetAtTime(Math.max(0.5, droneResQ * 0.4), ctx.currentTime, 0.03);
+            }
+          } else {
+            chordToneFreq = freq;
+            chordResQ = q;
+                                    if (chordLpf && ctx) {
+              chordLpf.frequency.setTargetAtTime(chordToneFreq, ctx.currentTime, 0.03);
+              chordLpf.Q.setTargetAtTime(chordResQ, ctx.currentTime, 0.03);
+            }
+          }
+          syncXyUI();
+        }
+        padEl.addEventListener('pointerdown', (e) => {
+          dragging = true;
+          padEl.setPointerCapture(e.pointerId);
+          applyPointer(e);
+        });
+        padEl.addEventListener('pointermove', (e) => {
+          if (dragging) applyPointer(e);
+        });
+        padEl.addEventListener('pointerup', () => {
+          if (dragging) {
+            dragging = false;
+            saveState();
+          }
+        });
+        padEl.addEventListener('pointercancel', () => { dragging = false; });
+      }
+
+      bindXyPad(droneXyPad, true);
+      bindXyPad(chordXyPad, false);
+
+      syncXyUI();
+
+      // ==================== INIT ====================
+      renderEqGrid(droneEqGrid, droneEqGains, droneEqNodes, true);
+      renderEqGrid(chordEqGrid, chordEqGains, chordEqNodes, false);
+      renderKeys();
+      renderPads();
+      renderSetlist();
+      resizeScope();
+      updateFadeButton();
+      updateStatusUI();
+      if (window.lucide) lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
