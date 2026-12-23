@@ -43,7 +43,7 @@ async function changeWhileHeld(page, id, sound) {
 test('both menus offer the same sounds', async (t) => {
   const page = await open(t);
   const [drone, chords] = await page.evaluate((ids) => ids.map((id) => [...document.getElementById(id).options].map((o) => `${o.value} ${o.text}`)), MENUS);
-  assert.equal(drone.length, 9);
+  assert.equal(drone.length, 11);
   assert.deepEqual(chords, drone);
 });
 

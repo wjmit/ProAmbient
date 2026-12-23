@@ -6,6 +6,8 @@ const CACHE = PREFIX + '1';
 const FILES = ['./', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 // Recordings never change under the same name, so each is fetched once and then kept.
 const SOUNDS = [36, 40, 43, 47, 50, 53, 57, 60, 64, 67, 71, 75, 79, 83].map((n) => `sounds/strings-${n}.mp3`)
+  .concat([39, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81].map((n) => `sounds/aah-${n}.mp3`))
+  .concat([42, 48, 54, 60, 66, 72, 78, 84].map((n) => `sounds/ooh-${n}.mp3`))
   .concat(['rain', 'waves', 'wind'].map((n) => `sounds/tex-${n}.mp3`));
 const urlOf = (file) => new URL(file, self.registration.scope).href;
 

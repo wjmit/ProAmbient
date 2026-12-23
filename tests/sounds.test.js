@@ -6,7 +6,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 const { ROOT, HOME, answer } = require('./site');
 
-const SOUNDS = ['strings', 'analog', 'pipe', 'glass'];
+const SOUNDS = ['strings', 'aah', 'ooh', 'analog', 'pipe', 'glass'];
 const TEXTURES = ['tex-rain', 'tex-waves', 'tex-wind'];
 let browser;
 test.before(async () => { browser = await chromium.launch(); });
@@ -122,10 +122,11 @@ test('if the string recordings cannot be read, another sound plays instead of si
 test('each recording the page can ask for is in the repo and in the offline copy', () => {
   const saved = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-  const notes = html.match(/STRING_NOTES = \[(.*?)\]/)[1];
-  assert.ok(saved.includes(`[${notes}]`));
+  const loops = (pattern) => [...html.match(pattern)[1].matchAll(/(\d+):/g)].map((m) => m[1]);
+  const notes = { strings: loops(/STRING_LOOPS = \{(.*?)\}/), aah: loops(/aah: \{ loops: \{(.*?)\}/), ooh: loops(/ooh: \{ loops: \{(.*?)\}/) };
+  Object.values(notes).forEach((n) => assert.ok(saved.includes(`[${n.join(', ')}]`)));
   const files = fs.readdirSync(path.join(ROOT, 'sounds')).filter((f) => f.endsWith('.mp3')).sort();
-  assert.deepEqual(files, [...notes.split(', ').map((n) => `strings-${n}.mp3`), ...TEXTURES.map((n) => `${n}.mp3`)].sort());
+  assert.deepEqual(files, [...Object.entries(notes).flatMap(([name, list]) => list.map((n) => `${name}-${n}.mp3`)), ...TEXTURES.map((n) => `${n}.mp3`)].sort());
 });
 
 test('rain and ocean recordings are credited on the Mix tab', async (t) => {
