@@ -187,27 +187,30 @@ test('stopping a song does not count as changing its texture', async (t) => {
   assert.deepEqual(r, { dirty: false, tex: 'rain' });
 });
 
-test('the song bar names the previous and next songs with their keys, and works while locked and from the Chords tab', async (t) => {
+test('the song bar names the previous, current and next songs with their keys, and works while locked and from the Chords tab', async (t) => {
   const songs = [...OLD, { title: 'Third', rootIdx: 2, scale: 'major', toneFreq: 1000 }];
   const page = await open(t, { saved: { setlist: songs, crossfadeSec: 2 } });
-  const bar = () => page.evaluate(() => ['currentSongLabel', 'prevSongBtn', 'nextSongBtn'].map(window.text).join(' | '));
+  const bar = () => page.evaluate(() => ['prevSongBtn', 'currentSong', 'nextSongBtn'].map(window.text).join(' | '));
   const [one, two] = ['Old One', 'Old <b>Two</b>'];
-  assert.equal(await bar(), `No song loaded | D Back Third | Next ${one} G`);
+  assert.equal(await bar(), `Back D Third | Stopped C No song | G Next ${one}`);
   await page.click('#tabChordsBtn');
   await page.click('#stageLockBtn');
   await page.click('#nextSongBtn');
-  assert.equal(await bar(), `Playing ${one} | D Back Third | Next ${two} Cm`);
+  assert.equal(await bar(), `Back D Third | Playing G ${one} | Cm Next ${two}`);
   await page.click('#nextSongBtn');
-  assert.equal(await bar(), `Changing to ${two} | G Back ${one} | Next Third D`);
+  assert.equal(await bar(), `Back G ${one} | Changing Cm ${two} | D Next Third`);
   await page.waitForTimeout(2300);
-  assert.equal(await bar(), `Playing ${two} | G Back ${one} | Next Third D`);
+  assert.equal(await bar(), `Back G ${one} | Playing Cm ${two} | D Next Third`);
+  await page.click('#currentSong'); // display only
+  assert.equal(await bar(), `Back G ${one} | Playing Cm ${two} | D Next Third`);
+  await page.evaluate(() => { document.querySelectorAll('#keyButtons button')[9].click(); window.set('scaleSelect', 'major'); });
+  assert.equal(await bar(), `Back G ${one} | Playing A ${two} | D Next Third`, 'shows the key sounding now');
   await page.click('#prevSongBtn');
-  assert.equal(await bar(), `Changing to ${one} | D Back Third | Next ${two} Cm`);
-  assert.equal(await page.evaluate(() => window.text('liveKeyBadge')), 'G');
+  assert.equal(await bar(), `Back D Third | Changing G ${one} | Cm Next ${two}`);
   await page.click('#prevSongBtn'); // wraps around to the last song
-  assert.equal(await bar(), `Changing to Third | Cm Back ${two} | Next ${one} G`);
+  assert.equal(await bar(), `Back Cm ${two} | Changing D Third | G Next ${one}`);
   await page.click('#stopAllBtn');
-  assert.equal(await bar(), `Stopped • Third | Cm Back ${two} | Next ${one} G`);
+  assert.equal(await bar(), `Back Cm ${two} | Stopped D Third | G Next ${one}`);
   await page.evaluate(() => { while (document.querySelector('.song-del')) document.querySelector('.song-del').click(); });
   assert.equal(await page.locator('#songBar').isVisible(), false);
 });
@@ -264,7 +267,7 @@ test('long song names fit at 320, 390 and 755 px', async (t) => {
     const page = await open(t, { width, saved: { setlist: [long, long] } });
     await page.evaluate(() => { window.load(0); window.set('voicingSelect', 'worship'); document.querySelector('.song-save').click(); window.set('shimmerSlider', '0.8'); });
     const r = await page.evaluate(() => {
-      const over = [...document.querySelectorAll('#setlistItems button, #prevSongBtn, #nextSongBtn, #crossfadeSelect')].filter((b) => b.getBoundingClientRect().right > innerWidth - 8);
+      const over = [...document.querySelectorAll('#setlistItems button, #songBar > *, #crossfadeSelect')].filter((b) => b.getBoundingClientRect().right > innerWidth - 8);
       return [document.documentElement.scrollWidth, over.length];
     });
     assert.deepEqual(r, [width, 0], `${width} px`);

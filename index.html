@@ -287,7 +287,7 @@ video{max-width:100%;height:auto;}
 .mb-4{margin-bottom:1rem;}
 .mb-6{margin-bottom:1.5rem;}
 .ml-1{margin-left:0.25rem;}
-.mt-1\.5{margin-top:0.375rem;}
+.mt-1{margin-top:0.25rem;}
 .mt-2{margin-top:0.5rem;}
 .mt-2\.5{margin-top:0.625rem;}
 .mt-3{margin-top:0.75rem;}
@@ -611,30 +611,28 @@ video{max-width:100%;height:auto;}
           <span>Stop All</span>
         </button>
       </div>
-      <div id="songBar" class="mt-2.5">
-        <p id="currentSongLabel" class="truncate text-center text-[11px] font-medium text-zinc-400"></p>
-        <div class="flex gap-2 mt-1.5">
-          <button id="prevSongBtn" type="button" class="flex-1 min-w-0 flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 transition-colors cursor-pointer">
-            <span class="shrink-0 flex items-center gap-1.5">
-              <i data-lucide="chevron-left" class="w-4 h-4"></i>
-              <span id="prevSongKey" class="font-mono text-xs font-bold"></span>
-            </span>
-            <span class="min-w-0 text-right">
-              <span class="block text-[10px] font-medium text-zinc-400">Back</span>
-              <span id="prevSongLabel" class="block truncate text-xs font-semibold"></span>
-            </span>
-          </button>
-          <button id="nextSongBtn" type="button" class="flex-1 min-w-0 flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 transition-colors cursor-pointer">
-            <span class="min-w-0 text-left">
-              <span class="block text-[10px] font-medium text-zinc-400">Next</span>
-              <span id="nextSongLabel" class="block truncate text-xs font-semibold"></span>
-            </span>
-            <span class="shrink-0 flex items-center gap-1.5">
-              <span id="nextSongKey" class="font-mono text-xs font-bold"></span>
-              <i data-lucide="chevron-right" class="w-4 h-4"></i>
-            </span>
-          </button>
+      <div id="songBar" class="mt-2.5 grid grid-cols-3 gap-2">
+        <button id="prevSongBtn" type="button" class="min-w-0 px-2 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 transition-colors cursor-pointer text-left">
+          <span class="flex items-center justify-between gap-1">
+            <span class="flex items-center gap-1 text-[10px] font-medium text-zinc-400"><i data-lucide="chevron-left" class="w-3.5 h-3.5 text-emerald-300"></i>Back</span>
+            <span id="prevSongKey" class="font-mono text-xs font-bold"></span>
+          </span>
+          <span id="prevSongLabel" class="block truncate text-xs font-semibold mt-1"></span>
+        </button>
+        <div id="currentSong" class="min-w-0 px-2 py-2 rounded-xl bg-surface-900 border border-zinc-800 text-white text-center">
+          <span class="flex items-center justify-center gap-1.5">
+            <span id="currentSongState" class="text-[10px] font-medium text-zinc-400"></span>
+            <span id="currentSongKey" class="font-mono text-xs font-bold"></span>
+          </span>
+          <span id="currentSongLabel" class="block truncate text-xs font-semibold mt-1"></span>
         </div>
+        <button id="nextSongBtn" type="button" class="min-w-0 px-2 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 transition-colors cursor-pointer text-right">
+          <span class="flex items-center justify-between gap-1">
+            <span id="nextSongKey" class="font-mono text-xs font-bold"></span>
+            <span class="flex items-center gap-1 text-[10px] font-medium text-zinc-400">Next<i data-lucide="chevron-right" class="w-3.5 h-3.5 text-emerald-300"></i></span>
+          </span>
+          <span id="nextSongLabel" class="block truncate text-xs font-semibold mt-1"></span>
+        </button>
       </div>
     </section>
 
@@ -1321,6 +1319,8 @@ video{max-width:100%;height:auto;}
       const prevSongBtn = document.getElementById('prevSongBtn');
       const prevSongLabel = document.getElementById('prevSongLabel');
       const prevSongKey = document.getElementById('prevSongKey');
+      const currentSongState = document.getElementById('currentSongState');
+      const currentSongKey = document.getElementById('currentSongKey');
       const currentSongLabel = document.getElementById('currentSongLabel');
       const nextSongLabel = document.getElementById('nextSongLabel');
       const nextSongKey = document.getElementById('nextSongKey');
@@ -2992,8 +2992,9 @@ video{max-width:100%;height:auto;}
         const song = setlist[activeSongIdx];
         const prev = setlist[songIdxBefore()];
         const next = setlist[songIdxAfter()];
-        const state = !isPlaying ? 'Stopped •' : crossfadeTimer ? 'Changing to' : 'Playing';
-        currentSongLabel.textContent = song ? `${state} ${song.title}` : 'No song loaded';
+        currentSongState.textContent = !isPlaying ? 'Stopped' : crossfadeTimer ? 'Changing' : 'Playing';
+        currentSongKey.textContent = songKey({ rootIdx, scale }); // the key now, even if changed since loading
+        currentSongLabel.textContent = song ? song.title : 'No song';
         prevSongLabel.textContent = prev.title;
         prevSongKey.textContent = songKey(prev);
         nextSongLabel.textContent = next.title;
