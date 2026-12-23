@@ -294,6 +294,7 @@ video{max-width:100%;height:auto;}
 .inline-block{display:inline-block;}
 .flex{display:flex;}
 .inline-flex{display:inline-flex;}
+.table{display:table;}
 .grid{display:grid;}
 .hidden{display:none;}
 .h-1\.5{height:0.375rem;}
@@ -810,6 +811,13 @@ video{max-width:100%;height:auto;}
                 <option value="velvet">Velvet Analog</option>
                 <option value="choir">Airy Choir</option>
                 <option value="organ">Deep Organ</option>
+                <option value="strings">Real Strings</option>
+                <option value="aah">Choir Aah</option>
+                <option value="ooh">Choir Ooh</option>
+                <option value="pipe">Pipe Organ</option>
+                <option value="analog">Analog Ensemble</option>
+                <option value="glass">Glass Pad</option>
+                <option value="bloom">Slow Bloom</option>
               </select>
             </div>
             <div class="space-y-1">
@@ -820,6 +828,13 @@ video{max-width:100%;height:auto;}
                 <option value="velvet">Velvet Analog</option>
                 <option value="choir">Airy Choir</option>
                 <option value="organ">Deep Organ</option>
+                <option value="strings">Real Strings</option>
+                <option value="aah">Choir Aah</option>
+                <option value="ooh">Choir Ooh</option>
+                <option value="pipe">Pipe Organ</option>
+                <option value="analog">Analog Ensemble</option>
+                <option value="glass">Glass Pad</option>
+                <option value="bloom">Slow Bloom</option>
               </select>
             </div>
           </div>
@@ -928,6 +943,13 @@ video{max-width:100%;height:auto;}
               <option value="hiss">Tape Hiss</option>
               <option value="room">Warm Room Hum</option>
               <option value="night">Night Crickets</option>
+              <option value="tex-rain">Real Rain</option>
+              <option value="tex-waves">Real Ocean Waves</option>
+              <option value="tex-stream">Real Stream</option>
+              <option value="tex-wind">Real Wind</option>
+              <option value="tex-birds">Real Birdsong</option>
+              <option value="tex-night">Real Summer Night</option>
+              <option value="tex-fireplace">Real Fireplace</option>
             </select>
           </div>
 
@@ -1484,11 +1506,13 @@ video{max-width:100%;height:auto;}
       let texLfo = null;
       let texLfoGain = null;
 
+      // Matched by measured loudness; birdsong and crickets sit lower because high sounds cut through.
+      const REAL_TEXTURE_GAIN = { 'tex-birds': 0.4, 'tex-night': 0.6, 'tex-wind': 1.3 };
       function texSliderToGain(val, mode) {
         if (val <= 0.001) return 0;
         // Exponential / log-like curve for whisper-fine control at low levels
         const curved = Math.pow(val, 2.6);
-        const mult = mode === 'hiss' ? 0.25 : mode === 'room' ? 0.55 : mode === 'night' ? 0.16 : 0.75;
+        const mult = mode === 'hiss' ? 0.25 : mode === 'room' ? 0.55 : mode === 'night' ? 0.16 : TEXTURE_LOOPS[mode] ? REAL_TEXTURE_GAIN[mode] || 1 : 0.75;
         return curved * mult;
       }
       let scopeRaf = null;
@@ -1777,6 +1801,7 @@ video{max-width:100%;height:auto;}
 
         updateReverbMix();
         startScope();
+        prepareSounds();
         return ctx;
       }
 
@@ -1818,6 +1843,250 @@ video{max-width:100%;height:auto;}
         ],
       };
 
+      // ==================== RECORDED SOUNDS ====================
+      // Each file is a seamless loop with a little of itself repeated at both ends, so the padding
+      // that MP3 adds never falls inside the looped part.
+      // Strings: VSCO 2 Community Edition by Versilian Studios (CC0), retuned and evened out.
+      const LOOP_LEAD = 0.25;
+      const STRING_NOTES = [36, 40, 43, 47, 50, 53, 57, 60, 64, 67, 71, 75, 79, 83];
+      const STRING_LOOPS = { 36: 6.8, 40: 6.57, 43: 6.34, 47: 6.11, 50: 5.88, 53: 6.8, 57: 6.57, 60: 6.34, 64: 6.11, 67: 5.88, 71: 5.991247, 75: 6.438322, 79: 6.34, 83: 6.11 }; // seconds
+      const STRINGS_GAIN = 1.9;
+      const recordings = {}; // name -> Promise<AudioBuffer>
+      const readRecording = (name) => fetch(`sounds/${name}.mp3`).then((r) => {
+        if (!r.ok) throw new Error(`${name}: ${r.status}`);
+        return r.arrayBuffer();
+      });
+
+      function loadRecording(name) {
+        if (!recordings[name]) {
+          recordings[name] = readRecording(name)
+            .then((data) => new Promise((ok, fail) => ctx.decodeAudioData(data, ok, fail)));
+          recordings[name].catch(() => { delete recordings[name]; }); // try again next time
+        }
+        return recordings[name];
+      }
+
+      // ==================== GENERATED ENSEMBLES ====================
+      // PADsynth method (Paul Nasca): every overtone is spread slightly, as many players would, then
+      // turned into one long loop with no seam. The centre of each overtone stays exactly in tune.
+      // Building a note takes a moment on a phone, so it happens in a background worker.
+      // PadMaker must not use anything outside itself, because its text is handed to the worker.
+      const PAD_RATE = 32000;
+      const PAD_GAINS = { aah: 2, ooh: 1.6, pipe: 1.6, analog: 1.45, glass: 2, bloom: 1.6 }; // matched by measured loudness
+      function PadMaker(PAD_RATE) {
+        const PAD_SIZE = 1 << 18;
+        const mix = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
+        // Voice resonances as [Hz low voice, Hz high voice, level low, level high, width]
+        const VOWELS = {
+          aah: [[650, 800, 1, 1, 130], [1080, 1150, 0.5, 0.5, 150], [2650, 2900, 0.3, 0.1, 260], [3250, 3900, 0.1, 0.08, 300]],
+          ooh: [[350, 400, 1, 1, 130], [650, 780, 0.22, 0.25, 160], [2700, 2800, 0.07, 0.04, 260]],
+        };
+        const vowel = (shape, midi) => (n, f) => shape.reduce((sum, [lo, hi, a, b, w]) => {
+          const t = (midi - 48) / 24;
+          return sum + mix(a, b, t) / (1 + ((f - mix(lo, hi, t)) / w) ** 2);
+        }, 0.4 * Math.exp(-f / 450));
+        const soften = (f, cut) => 1 / (1 + (f / cut) ** 4);
+        const stops = { 1: 1, 2: 0.55, 3: 0.22, 4: 0.34, 5: 0.06, 6: 0.1, 8: 0.16, 12: 0.03, 16: 0.04 };
+        const bells = { 1: 1, 2: 0.4, 3: 0.1, 4: 0.3, 6: 0.09, 8: 0.12, 12: 0.03 };
+        // level(n, hz): loudness of overtone n. spread: cents. core: share kept dead centre.
+        // swell: how far each overtone rises and falls by itself. air: breath noise.
+        const PADS = {
+          aah: { level: (m) => vowel(VOWELS.aah, m), spread: 7, core: 0.3, swell: 0.3, air: 0.012 },
+          ooh: { level: (m) => vowel(VOWELS.ooh, m), spread: 6, core: 0.35, swell: 0.3, air: 0.008 },
+          pipe: { level: () => (n) => stops[n] || 0, spread: 1.2, core: 0.9, swell: 0.08, air: 0.002 },
+          analog: { level: () => (n, f) => soften(f, 2600) / n, spread: 6, core: 0.3, swell: 0.25, air: 0 },
+          glass: { level: () => (n) => bells[n] || 0, spread: 2, core: 0.7, swell: 0.8, air: 0.003 },
+          bloom: { level: () => (n, f) => soften(f, 2200) / n ** 0.75, spread: 3, core: 0.6, swell: 1, air: 0 },
+        };
+
+        let twiddle = null;
+        function inverseFft(re, im) {
+          const n = re.length;
+          if (!twiddle) {
+            twiddle = { cos: new Float64Array(n / 2), sin: new Float64Array(n / 2) };
+            for (let i = 0; i < n / 2; i++) {
+              twiddle.cos[i] = Math.cos((2 * Math.PI * i) / n);
+              twiddle.sin[i] = Math.sin((2 * Math.PI * i) / n);
+            }
+          }
+          for (let i = 1, j = 0; i < n; i++) {
+            let bit = n >> 1;
+            for (; j & bit; bit >>= 1) j ^= bit;
+            j ^= bit;
+            if (i < j) {
+              let t = re[i]; re[i] = re[j]; re[j] = t;
+              t = im[i]; im[i] = im[j]; im[j] = t;
+            }
+          }
+          for (let half = 1; half < n; half *= 2) {
+            const step = n / 2 / half;
+            for (let k = 0; k < half; k++) {
+              const c = twiddle.cos[k * step];
+              const s = twiddle.sin[k * step];
+              for (let a = k; a < n; a += 2 * half) {
+                const b = a + half;
+                const x = re[b] * c - im[b] * s;
+                const y = re[b] * s + im[b] * c;
+                re[b] = re[a] - x; im[b] = im[a] - y;
+                re[a] += x; im[a] += y;
+              }
+            }
+          }
+        }
+
+        return function build(key, midi) {
+          const pad = PADS[key];
+          const re = new Float64Array(PAD_SIZE);
+          const im = new Float64Array(PAD_SIZE);
+          const binHz = PAD_RATE / PAD_SIZE;
+          const base = Math.round((440 * 2 ** ((midi - 69) / 12)) / binHz); // whole number, so every overtone loops exactly
+          const level = pad.level(midi);
+          // Left goes in the real part and right in the imaginary part, so one transform makes both.
+          const add = (bin, amp, phaseL, phaseR) => {
+            if (bin < 1 || bin >= PAD_SIZE / 2) return;
+            const lr = amp * Math.cos(phaseL), li = amp * Math.sin(phaseL);
+            const rr = amp * Math.cos(phaseR), ri = amp * Math.sin(phaseR);
+            re[bin] += lr - ri; im[bin] += li + rr;
+            re[PAD_SIZE - bin] += lr + ri; im[PAD_SIZE - bin] += rr - li;
+          };
+          const turn = () => Math.random() * 2 * Math.PI;
+          for (let n = 1; base * n * binHz < 11000; n++) {
+            const hz = base * n * binHz;
+            const amp = level(n, hz);
+            if (amp < 0.0005) continue;
+            // Steady centre, with a slow rise and fall of its own
+            const phase = turn();
+            const width = (Math.random() - 0.5) * 1.4;
+            const centre = amp * Math.sqrt(pad.core);
+            add(base * n, centre, phase, phase + width);
+            const beat = 1 + Math.floor(Math.random() * 3);
+            const lag = turn();
+            const side = (centre * pad.swell * (n === 1 ? 0.25 : 1)) / 2;
+            add(base * n + beat, side, phase + lag, phase + width + lag);
+            add(base * n - beat, side, phase - lag, phase + width - lag);
+            // The ensemble around it
+            const sd = Math.max(1, (hz * (2 ** (pad.spread / 1200) - 1)) / binHz);
+            const reach = Math.ceil(sd * 3);
+            const each = (amp * Math.sqrt(1 - pad.core)) / Math.sqrt(sd * Math.sqrt(Math.PI));
+            for (let d = -reach; d <= reach; d++) {
+              if (d) add(base * n + d, each * Math.exp(-0.5 * (d / sd) ** 2), turn(), turn());
+            }
+          }
+          if (pad.air) {
+            for (let bin = Math.round(250 / binHz); bin * binHz < 7000; bin++) {
+              add(bin, (pad.air / 8) * level(2, bin * binHz), turn(), turn());
+            }
+          }
+          inverseFft(re, im);
+          let power = 0;
+          for (let i = 0; i < PAD_SIZE; i++) power += re[i] * re[i] + im[i] * im[i];
+          const scale = 0.12 / Math.sqrt(power / 2 / PAD_SIZE);
+          const left = new Float32Array(PAD_SIZE);
+          const right = new Float32Array(PAD_SIZE);
+          for (let i = 0; i < PAD_SIZE; i++) { left[i] = re[i] * scale; right[i] = im[i] * scale; }
+          return { left, right, hz: base * binHz };
+        };
+      }
+
+      let padWorker = null;
+      const padWaiting = new Map(); // 'sound:note' -> function that takes the finished note
+      function buildPad(key, midi) {
+        return new Promise((done) => {
+          const here = () => done((PadMaker.here = PadMaker.here || PadMaker(PAD_RATE))(key, midi));
+          if (padWorker === false) return here();
+          try {
+            if (!padWorker) {
+              const code = `const build = (${PadMaker})(${PAD_RATE});
+                onmessage = ({ data: [key, midi] }) => {
+                  const note = build(key, midi);
+                  postMessage([key + ':' + midi, note], [note.left.buffer, note.right.buffer]);
+                };`;
+              padWorker = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+              padWorker.onmessage = ({ data: [id, note] }) => {
+                const ready = padWaiting.get(id);
+                padWaiting.delete(id);
+                if (ready) ready.done(note);
+              };
+              padWorker.onerror = () => { // no worker here: build on the page instead
+                padWorker = false;
+                padWaiting.forEach((w) => w.here());
+                padWaiting.clear();
+              };
+            }
+            padWaiting.set(`${key}:${midi}`, { done, here });
+            padWorker.postMessage([key, midi]);
+          } catch (e) {
+            padWorker = false;
+            here();
+          }
+        });
+      }
+
+      const padTables = new Map(); // 'sound:note' -> Promise<{ left, right, hz }>
+      function padTable(key, midi) {
+        const id = `${key}:${midi}`;
+        const table = padTables.get(id) || buildPad(key, midi);
+        padTables.delete(id); // move to the newest place
+        padTables.set(id, table);
+        if (padTables.size > 28) padTables.delete(padTables.keys().next().value); // about 2 MB each
+        return table;
+      }
+
+      const padNote = (midi) => Math.max(24, Math.min(96, Math.round(midi / 3) * 3));
+      const stringNote = (midi) => STRING_NOTES.reduce((a, b) => (Math.abs(b - midi) < Math.abs(a - midi) ? b : a));
+
+      // Get the notes of the chosen sounds ready ahead of time, so a tap answers at once.
+      function prepareSounds() {
+        const plan = (key, midis) => midis.forEach((m) => {
+          if (PAD_GAINS[key]) padTable(key, padNote(m));
+          else if (key === 'strings' && ctx) loadRecording(`strings-${stringNote(m)}`).catch(() => {});
+        });
+        plan(droneVoice, droneNotes().map((n) => n.m));
+        plan(chordVoice, getChords().flatMap((c) => c.midis));
+      }
+
+      // Looped sound for one note. Behaves like an oscillator to the code that stops voices.
+      function startLoopedVoice(midi, key, now, output) {
+        const src = ctx.createBufferSource();
+        src.loop = true;
+        const voice = { hz: midiToFreq(midi), stop(at) { voice.ended = true; if (voice.started) src.stop(at); } };
+        const level = ctx.createGain();
+        src.connect(level);
+        level.connect(output);
+        const begin = (buffer, rate, from, length, gain) => {
+          src.buffer = buffer;
+          src.playbackRate.setValueAtTime(rate, ctx.currentTime);
+          src.loopStart = from;
+          src.loopEnd = from + length;
+          const late = ctx.currentTime - now > 0.02;
+          level.gain.setValueAtTime(late ? 0.0001 : gain, ctx.currentTime);
+          if (late) level.gain.exponentialRampToValueAtTime(gain, ctx.currentTime + 0.4);
+          src.start(Math.max(now, ctx.currentTime), from + Math.random() * length);
+          voice.started = true;
+        };
+        if (key === 'strings') {
+          const note = stringNote(midi);
+          loadRecording(`strings-${note}`).then((buffer) => {
+            // The players' own movement is already within about 3 cents, so no drift is added.
+            if (!voice.ended) begin(buffer, 2 ** ((midi - note) / 12), LOOP_LEAD / 2 + 0.03, STRING_LOOPS[note], STRINGS_GAIN);
+          }).catch(() => {});
+        } else {
+          padTable(key, padNote(midi)).then(({ left, right, hz }) => {
+            if (voice.ended) return;
+            const buffer = ctx.createBuffer(2, left.length, PAD_RATE);
+            buffer.getChannelData(0).set(left);
+            buffer.getChannelData(1).set(right);
+            const rate = voice.hz / hz;
+            const cents = ctx.createGain();
+            cents.gain.value = (rate * Math.LN2) / 1200;
+            driftGain.connect(cents);
+            cents.connect(src.playbackRate);
+            begin(buffer, rate, 0, buffer.duration, PAD_GAINS[key]);
+          });
+        }
+        return voice;
+      }
+
       // Rich wide stereo unison voice (selectable character)
       function spawnStereoVoice(midi, targetBus, level, atkSec, includeShimmer = true, presetKey = 'warm', targetShimmerBus = null) {
         const audio = ensureAudio();
@@ -1826,7 +2095,8 @@ video{max-width:100%;height:auto;}
         const freq = midiToFreq(midi);
 
         const recipe = VOICE_RECIPES[presetKey] || VOICE_RECIPES.warm;
-        const spread = recipe(modAmt);
+        const looped = presetKey === 'strings' || !!PAD_GAINS[presetKey];
+        const spread = looped ? [] : recipe(modAmt);
 
         const created = [];
         const vg = audio.createGain();
@@ -1834,7 +2104,7 @@ video{max-width:100%;height:auto;}
         vg.gain.exponentialRampToValueAtTime(Math.max(0.001, level), now + atkSec);
         vg.connect(targetBus);
 
-        const oscList = [];
+        const oscList = looped ? [startLoopedVoice(midi, presetKey, now, vg)] : [];
         spread.forEach((cfg) => {
           const osc = audio.createOscillator();
           osc.type = cfg.type;
@@ -1909,6 +2179,16 @@ video{max-width:100%;height:auto;}
         activeLoopGain = null;
       }
 
+      function droneNotes() {
+        const baseMidi = 48 + rootIdx - (rootIdx >= 7 ? 12 : 0) + droneOctave * 12; // shifted by Drone Octave
+        const midis = [];
+        if (layers.sub) midis.push({ m: baseMidi - 12, g: 0.24, shim: false });
+        if (layers.root) midis.push({ m: baseMidi, g: 0.22, shim: true });
+        if (layers.fifth) midis.push({ m: baseMidi + 7, g: 0.16, shim: true });
+        if (layers.octave) midis.push({ m: baseMidi + 12, g: 0.12, shim: true });
+        return midis;
+      }
+
       function triggerDrone() {
         const audio = ensureAudio();
         if (!audio) return;
@@ -1935,13 +2215,7 @@ video{max-width:100%;height:auto;}
           return;
         }
 
-        const baseMidi = 48 + rootIdx - (rootIdx >= 7 ? 12 : 0) + droneOctave * 12; // shifted by Drone Octave
-        const midis = [];
-        if (layers.sub) midis.push({ m: baseMidi - 12, g: 0.24, shim: false });
-        if (layers.root) midis.push({ m: baseMidi, g: 0.22, shim: true });
-        if (layers.fifth) midis.push({ m: baseMidi + 7, g: 0.16, shim: true });
-        if (layers.octave) midis.push({ m: baseMidi + 12, g: 0.12, shim: true });
-
+        const midis = droneNotes();
         if (!midis.length) return;
         const norm = 1 / Math.sqrt(midis.length);
         midis.forEach((n) => {
@@ -2053,11 +2327,36 @@ video{max-width:100%;height:auto;}
         }
       }
 
+      // Loop lengths in seconds. Sources and licences are listed in sounds/CREDITS.md.
+      const TEXTURE_LOOPS = { 'tex-rain': 29.990023, 'tex-waves': 41.990023, 'tex-stream': 29.990023, 'tex-wind': 11.990023, 'tex-birds': 39.990023, 'tex-night': 35.990023, 'tex-fireplace': 20.99 };
+
       function startTexture(type) {
         stopTexture();
         if (type === 'off') return;
         const audio = ensureAudio();
         if (!audio) return;
+
+        if (TEXTURE_LOOPS[type]) {
+          const gain = audio.createGain();
+          gain.gain.value = texSliderToGain(texVol, type);
+          gain.connect(masterGain);
+          texGain = gain;
+          loadRecording(type).then((buffer) => {
+            if (texGain !== gain) return; // another texture was picked meanwhile
+            texSource = audio.createBufferSource();
+            texSource.buffer = buffer;
+            texSource.loop = true;
+            texSource.loopStart = LOOP_LEAD / 2 + 0.03;
+            texSource.loopEnd = texSource.loopStart + TEXTURE_LOOPS[type];
+            const rise = audio.createGain();
+            rise.gain.setValueAtTime(0.0001, audio.currentTime);
+            rise.gain.exponentialRampToValueAtTime(1, audio.currentTime + 1.2);
+            texSource.connect(rise);
+            rise.connect(gain);
+            texSource.start(0, texSource.loopStart);
+          }).catch(() => {});
+          return;
+        }
 
         const sr = audio.sampleRate;
         const len = sr * 6;
@@ -2386,6 +2685,7 @@ video{max-width:100%;height:auto;}
             saveState();
             renderKeys();
             renderPads();
+            prepareSounds();
             if (dronePlaying) triggerDrone();
             refreshChord();
             updateStatusUI();
@@ -2480,6 +2780,7 @@ video{max-width:100%;height:auto;}
         renderKeys();
         renderPads();
         renderSetlist();
+        prepareSounds();
         if (dronePlaying) triggerDrone();
         else toggleFade();
         refreshChord();
@@ -2630,6 +2931,7 @@ video{max-width:100%;height:auto;}
       droneVoiceSelect.addEventListener('change', () => {
         droneVoice = droneVoiceSelect.value;
         saveState();
+        prepareSounds();
         if (dronePlaying) triggerDrone();
       });
 
@@ -2776,6 +3078,7 @@ video{max-width:100%;height:auto;}
       chordVoiceSelect.addEventListener('change', () => {
         chordVoice = chordVoiceSelect.value;
         saveState();
+        prepareSounds();
         refreshChord();
       });
 
@@ -2951,6 +3254,7 @@ video{max-width:100%;height:auto;}
       syncXyUI();
 
       // ==================== INIT ====================
+      prepareSounds();
       renderEqGrid(droneEqGrid, droneEqGains, droneEqNodes, true);
       renderEqGrid(chordEqGrid, chordEqGains, chordEqNodes, false);
       renderKeys();
