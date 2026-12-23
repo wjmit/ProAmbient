@@ -177,7 +177,7 @@
           <i data-lucide="waves" class="w-5 h-5"></i>
         </div>
         <div>
-          <h1 class="text-sm sm:text-base font-semibold tracking-tight leading-tight text-white">Pro Live Pad</h1>
+          <h1 class="text-sm sm:text-base font-semibold tracking-tight leading-tight text-white">Pro Live Pad <span id="appVersion" class="ml-1 font-mono text-[10px] font-medium text-zinc-400">v1.1</span></h1>
           <div class="flex items-center gap-1.5 text-[11px] text-zinc-400">
             <span id="statusDot" class="relative w-2 h-2 rounded-full bg-zinc-600 inline-block"></span>
             <span id="statusText">Standby</span>
@@ -197,6 +197,28 @@
       </div>
     </header>
 
+    <!-- Overall Volume, Fade Out and Stop All: pinned to the top while the page scrolls -->
+    <section class="sticky top-0 z-30 -mx-3.5 sm:-mx-6 px-3.5 sm:px-6 py-2.5 bg-surface-950 border-b border-zinc-800">
+      <div class="flex items-center justify-between text-xs font-semibold mb-2">
+        <label for="overallVolSlider" class="text-white">Overall Volume</label>
+        <span id="overallVolVal" class="font-mono text-emerald-400 tabular-nums">100%</span>
+      </div>
+      <input id="overallVolSlider" type="range" min="0" max="1" step="0.01" value="1" autocomplete="off" class="live-fader block" />
+      <div class="flex gap-2 mt-3">
+        <button id="fadeOutBtn" type="button" disabled>Fade Out</button>
+        <select id="fadeOutSelect" aria-label="Fade-out time" class="h-[38px] w-[62px] px-1.5 rounded-xl bg-surface-900 border border-zinc-800 text-xs font-semibold text-zinc-200 cursor-pointer">
+          <option value="5">5 s</option>
+          <option value="10" selected>10 s</option>
+          <option value="20">20 s</option>
+          <option value="30">30 s</option>
+        </select>
+        <button id="stopAllBtn" type="button" class="h-[38px] shrink-0 inline-flex items-center gap-1.5 px-3 rounded-xl bg-surface-850 hover:bg-surface-800 border border-zinc-800 text-xs font-medium text-zinc-300 hover:text-red-400 transition-colors cursor-pointer" title="Instant Kill All">
+          <i data-lucide="square" class="w-3.5 h-3.5"></i>
+          <span>Stop All</span>
+        </button>
+      </div>
+    </section>
+
     <!-- Primary Live Faders: ALWAYS Accessible (Phone-First Volume & Tone) -->
     <section class="rounded-2xl bg-surface-900 border border-zinc-800/90 p-4 sm:p-5 space-y-4">
       <div class="flex items-center justify-between gap-2">
@@ -205,12 +227,6 @@
             <span id="liveKeyBadge" class="font-mono font-bold text-2xl sm:text-3xl text-emerald-400 tracking-tight">C</span>
             <span id="liveModeLabel" class="text-xs text-zinc-400 font-medium hidden sm:inline">Major • Stereo Pad</span>
           </div>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <button id="stopAllBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-850 hover:bg-surface-800 border border-zinc-800 text-xs font-medium text-zinc-300 hover:text-red-400 transition-colors cursor-pointer" title="Instant Kill All">
-            <i data-lucide="square" class="w-3.5 h-3.5"></i>
-            <span>Stop All</span>
-          </button>
         </div>
       </div>
 
@@ -797,6 +813,10 @@
       const chordFadeIcon = document.getElementById('chordFadeIcon');
       const chordFadeLabel = document.getElementById('chordFadeLabel');
       const stopAllBtn = document.getElementById('stopAllBtn');
+      const overallVolSlider = document.getElementById('overallVolSlider');
+      const overallVolVal = document.getElementById('overallVolVal');
+      const fadeOutBtn = document.getElementById('fadeOutBtn');
+      const fadeOutSelect = document.getElementById('fadeOutSelect');
 
       const masterVolSlider = document.getElementById('masterVolSlider');
       const masterVolVal = document.getElementById('masterVolVal');
@@ -868,7 +888,9 @@
       let wakeLockSentinel = null;
 
       let layers = { sub: true, root: true, fifth: true, octave: false };
-      let masterVol = 0.75;
+      let overallVol = 1; // everything: drone, chords and textures
+      let fadeOutSec = 10;
+      let masterVol = 0.75; // drone only
       let toneFreq = 1350;
       let chordVol = 0.80;
       let chordToneFreq = 1800;
@@ -930,6 +952,7 @@
         if (typeof saved.toneFreq === 'number') toneFreq = saved.toneFreq;
         if (typeof saved.lowCutFreq === 'number') lowCutFreq = Math.max(20, Math.min(800, saved.lowCutFreq));
         if (typeof saved.highCutFreq === 'number') highCutFreq = Math.max(HC_MIN, Math.min(HC_MAX, saved.highCutFreq));
+        if ([5, 10, 20, 30].includes(saved.fadeOutSec)) fadeOutSec = saved.fadeOutSec;
         if (typeof saved.fadeTime === 'number') fadeTime = saved.fadeTime;
         if (typeof saved.droneAttack === 'number') droneAttack = saved.droneAttack;
         if (typeof saved.droneRelease === 'number') droneRelease = saved.droneRelease;
@@ -979,6 +1002,7 @@
       }
 
       scaleSelect.value = scale;
+      fadeOutSelect.value = String(fadeOutSec);
       function formatDb(v) {
         return `${v > 0 ? '+' : ''}${Number(v).toFixed(1).replace(/\.0$/, '')} dB`;
       }
@@ -1005,7 +1029,7 @@
       function saveState() {
         try {
           localStorage.setItem('pro_live_pad_v1', JSON.stringify({
-            setlist, rootIdx, scale, toneFreq, lowCutFreq, highCutFreq,
+            setlist, rootIdx, scale, toneFreq, lowCutFreq, highCutFreq, fadeOutSec,
             droneAttack, droneRelease, chordAttack, chordRelease,
             droneVoice, chordVoice, droneOctave, chordOctave, chordVol, chordToneFreq,
             modAmt, modRate, smoothAmt, chordSmoothAmt, droneResQ, chordResQ, dronePresence, chordPresence, droneEqGains, chordEqGains,
@@ -1045,6 +1069,10 @@
       let masterHighCut = null;
       let limiter = null;
       let masterGain = null;
+      let overallGain = null;
+      let fadeOutGain = null;
+      let fadeOutRun = null; // { start, seconds, timer } while a fade-out is running
+      let reverbStale = false;
       let analyser = null;
       let scopeData = null;
 
@@ -1317,7 +1345,12 @@
         const headroom = ctx.createGain();
         headroom.gain.value = 0.82;
         masterGain.connect(headroom);
-        headroom.connect(analyser);
+        overallGain = ctx.createGain();
+        overallGain.gain.value = overallVol;
+        fadeOutGain = ctx.createGain();
+        headroom.connect(overallGain);
+        overallGain.connect(fadeOutGain);
+        fadeOutGain.connect(analyser);
         analyser.connect(ctx.destination);
 
         // Organic Random Drift (incommensurate dual-LFO interference so it never loops robotically)
@@ -1570,6 +1603,7 @@
         const audio = ensureAudio();
         if (!audio) return;
         if (!isPlaying) {
+          clearStaleReverb();
           isPlaying = true;
           masterGain.gain.setTargetAtTime(1.0, audio.currentTime, 0.08);
           updateFadeButton();
@@ -1738,12 +1772,21 @@
       }
 
       // ==================== INDEPENDENT FADE / STOP ====================
+      // Stop All mutes the output but the reverb keeps ringing behind it. Clear it before
+      // sound starts again, so the last song is not heard under the next one.
+      function clearStaleReverb() {
+        if (!reverbStale) return;
+        convolver.buffer = convolver.buffer; // setting the buffer resets the reverb
+        reverbStale = false;
+      }
+
       function toggleFade() {
         const audio = ensureAudio();
         if (!audio) return;
         const now = audio.currentTime;
 
         if (!dronePlaying) {
+          clearStaleReverb();
           dronePlaying = true;
           isPlaying = true;
           masterGain.gain.cancelScheduledValues(now);
@@ -1773,7 +1816,66 @@
         updateStatusUI();
       }
 
+      // ==================== TIMED FADE-OUT ====================
+      function fadeOutLevel(progress) {
+        const left = 1 - Math.max(0, Math.min(1, progress));
+        return left * left; // sounds more even than a straight line
+      }
+
+      function startFadeOut() {
+        const audio = ensureAudio();
+        if (!audio) return;
+        const start = audio.currentTime;
+        const seconds = fadeOutSec;
+        const steps = seconds * 10;
+        const g = fadeOutGain.gain;
+        g.cancelScheduledValues(start);
+        g.setValueAtTime(1, start);
+        for (let i = 1; i <= steps; i++) g.linearRampToValueAtTime(fadeOutLevel(i / steps), start + (seconds * i) / steps);
+        fadeOutRun = {
+          start,
+          seconds,
+          timer: setInterval(() => {
+            if (ctx.currentTime >= start + seconds) hardStop();
+            else updateFadeOutButton();
+          }, 100),
+        };
+        updateFadeOutButton();
+      }
+
+      // End a running fade and bring the level back to normal after `wait` seconds, over `rise` seconds.
+      function endFadeOut(wait, rise) {
+        if (!fadeOutRun) return;
+        clearInterval(fadeOutRun.timer);
+        const now = ctx.currentTime;
+        const level = fadeOutLevel((now - fadeOutRun.start) / fadeOutRun.seconds);
+        const g = fadeOutGain.gain;
+        g.cancelScheduledValues(now);
+        g.setValueAtTime(level, now);
+        g.setValueAtTime(level, now + wait);
+        g.linearRampToValueAtTime(1, now + wait + rise);
+        fadeOutRun = null;
+        updateFadeOutButton();
+      }
+
+      function updateFadeOutButton() {
+        const base = 'flex-1 min-w-0 h-[38px] px-0.5 rounded-xl text-xs font-semibold border tabular-nums whitespace-nowrap transition-colors';
+        if (fadeOutRun) {
+          const left = Math.max(1, Math.ceil(fadeOutRun.start + fadeOutRun.seconds - ctx.currentTime));
+          fadeOutBtn.textContent = `Cancel Fade • ${left} s`;
+          fadeOutBtn.className = `${base} bg-amber-500 hover:bg-amber-400 border-amber-400 text-zinc-950 cursor-pointer`;
+          fadeOutBtn.disabled = false;
+          return;
+        }
+        const canFade = isPlaying || !!texSource;
+        fadeOutBtn.textContent = 'Fade Out';
+        fadeOutBtn.disabled = !canFade;
+        fadeOutBtn.className = `${base} bg-surface-850 border-zinc-700 text-zinc-200 ${canFade ? 'hover:bg-surface-800 cursor-pointer' : 'opacity-40'}`;
+      }
+
       function hardStop() {
+        endFadeOut(0.5, 0.1); // the output is muted by then
+        reverbStale = true;
         isPlaying = false;
         dronePlaying = false;
         if (ctx && masterGain) {
@@ -1856,6 +1958,7 @@
       }
 
       function updateStatusUI() {
+        updateFadeOutButton();
         liveKeyBadge.textContent = NOTE_NAMES[rootIdx];
         const hasLoop = !!customBuffers[rootIdx];
         liveModeLabel.textContent = `${scale === 'major' ? 'Major' : 'Minor'} • ${hasLoop ? 'Custom Loop' : 'Stereo Pad'}`;
@@ -1969,6 +2072,7 @@
       function loadSong(idx) {
         const song = setlist[idx];
         if (!song) return;
+        endFadeOut(0, 1);
         activeSongIdx = idx;
         rootIdx = song.rootIdx;
         scale = song.scale;
@@ -2040,6 +2144,20 @@
       chordFadeBtn.addEventListener('click', toggleChordFade);
       stopAllBtn.addEventListener('click', hardStop);
 
+      overallVolSlider.addEventListener('input', () => {
+        overallVol = parseFloat(overallVolSlider.value);
+        overallVolVal.textContent = `${Math.round(overallVol * 100)}%`;
+        if (overallGain && ctx) overallGain.gain.setTargetAtTime(overallVol, ctx.currentTime, 0.04);
+      });
+      fadeOutBtn.addEventListener('click', () => {
+        if (fadeOutRun) endFadeOut(0, 1);
+        else startFadeOut();
+      });
+      fadeOutSelect.addEventListener('change', () => {
+        fadeOutSec = parseInt(fadeOutSelect.value, 10);
+        saveState();
+      });
+
       // Drone Volume Slider (independent from Chords!)
       masterVolSlider.addEventListener('input', () => {
         masterVol = parseFloat(masterVolSlider.value);
@@ -2106,6 +2224,7 @@
       textureSelect.addEventListener('change', () => {
         texMode = textureSelect.value;
         startTexture(texMode);
+        updateFadeOutButton();
       });
 
       texVolSlider.addEventListener('input', () => {
