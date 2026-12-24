@@ -636,7 +636,7 @@ video{max-width:100%;height:auto;}
           <i data-lucide="waves" class="w-5 h-5"></i>
         </div>
         <div>
-          <h1 class="text-sm sm:text-base font-semibold tracking-tight leading-tight text-white">Pro Live Pad <span id="appVersion" class="ml-1 font-mono text-[10px] font-medium text-zinc-400">v1.9.1</span></h1>
+          <h1 class="text-sm sm:text-base font-semibold tracking-tight leading-tight text-white">Pro Live Pad <span id="appVersion" class="ml-1 font-mono text-[10px] font-medium text-zinc-400">v1.9.2</span></h1>
           <div class="flex items-center gap-1.5 text-[11px] text-zinc-400">
             <span id="statusDot" class="relative w-2 h-2 rounded-full bg-zinc-600 inline-block"></span>
             <span id="statusText">Standby</span>
@@ -1732,6 +1732,8 @@ video{max-width:100%;height:auto;}
       let fadeOutGain = null;
       let fadeOutRun = null; // { start, seconds, timer } while a fade-out is running
       let reverbStale = false;
+      let reverbGate = null;
+      let reverbTimer = null;
       let analyser = null;
       let scopeData = null;
 
@@ -1903,6 +1905,16 @@ video{max-width:100%;height:auto;}
         else if (silentTrack) silentTrack.pause(); // no lock-screen player for a silent track
       });
 
+      const PEAK_REACH = 4; // the curve covers levels up to 4 times the limit
+      function peakCurve() {
+        const knee = 0.9;
+        return Float32Array.from({ length: 16385 }, (_, i) => {
+          const x = (i / 8192 - 1) * PEAK_REACH;
+          const level = Math.abs(x);
+          return level <= knee ? x : Math.sign(x) * (knee + (0.99 - knee) * Math.tanh((level - knee) / (0.99 - knee)));
+        });
+      }
+
       // Tablets and phones sometimes get to the sound late, which is heard as crackle. Keeping 50 ms ready
       // covers that; pads swell in slowly, so the wait is hard to notice. iPhones and computers don't need it.
       const audioSlack = () => (!isIOS && matchMedia('(any-pointer: coarse)').matches ? 0.05 : 'interactive');
@@ -2070,7 +2082,9 @@ video{max-width:100%;height:auto;}
 
         shaperNode.connect(dryGain);
         shaperNode.connect(convolver);
-        convolver.connect(wetGain);
+        reverbGate = ctx.createGain();
+        convolver.connect(reverbGate);
+        reverbGate.connect(wetGain);
 
         masterHighCut = ctx.createBiquadFilter();
         masterHighCut.type = 'lowpass';
@@ -2090,7 +2104,14 @@ video{max-width:100%;height:auto;}
         fadeOutGain = ctx.createGain();
         headroom.connect(overallGain);
         overallGain.connect(fadeOutGain);
-        fadeOutGain.connect(analyser);
+        // Only peaks above 0.9 are held back, so they never hit the hard limit, which is heard as crackle.
+        const peakIn = ctx.createGain();
+        peakIn.gain.value = 1 / PEAK_REACH;
+        const peakGuard = ctx.createWaveShaper();
+        peakGuard.curve = peakCurve();
+        fadeOutGain.connect(peakIn);
+        peakIn.connect(peakGuard);
+        peakGuard.connect(analyser);
         analyser.connect(ctx.destination);
 
         // Organic Random Drift (incommensurate dual-LFO interference so it never loops robotically)
@@ -3321,8 +3342,14 @@ video{max-width:100%;height:auto;}
       // sound starts again, so the last song is not heard under the next one.
       function clearStaleReverb() {
         if (!reverbStale) return;
-        convolver.buffer = convolver.buffer; // setting the buffer resets the reverb
         reverbStale = false;
+        // Close the reverb off first, because cutting it while it can still be heard makes a tick.
+        reverbGate.gain.setTargetAtTime(0, ctx.currentTime, 0.008);
+        clearTimeout(reverbTimer);
+        reverbTimer = setTimeout(() => {
+          convolver.buffer = convolver.buffer; // setting the buffer resets the reverb
+          reverbGate.gain.setTargetAtTime(1, ctx.currentTime, 0.03);
+        }, 80);
       }
 
       function toggleFade() {
