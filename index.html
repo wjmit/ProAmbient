@@ -1903,6 +1903,16 @@ video{max-width:100%;height:auto;}
         else if (silentTrack) silentTrack.pause(); // no lock-screen player for a silent track
       });
 
+      // Tablets and phones sometimes get to the sound late, which is heard as crackle. Keeping 50 ms ready
+      // covers that; pads swell in slowly, so the wait is hard to notice. iPhones and computers don't need it.
+      const audioSlack = () => (!isIOS && matchMedia('(any-pointer: coarse)').matches ? 0.05 : 'interactive');
+
+      // For slow movement: worked out once per block of 128 samples, not for every one, which is less work.
+      function driveSlowly(lfo, param) {
+        param.automationRate = 'k-rate';
+        lfo.connect(param);
+      }
+
       function ensureAudio() {
         if (ctx) {
           wakeAudio();
@@ -1911,7 +1921,7 @@ video{max-width:100%;height:auto;}
         playThroughSilentSwitch(); // must come before the audio context is created
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return null;
-        ctx = new AC();
+        ctx = new AC({ latencyHint: audioSlack() });
 
         droneBus = ctx.createGain();
         droneBus.gain.value = masterVol;
@@ -2108,8 +2118,8 @@ video{max-width:100%;height:auto;}
         filterLfoGain.gain.value = modAmt * 340;
         filterLfo.connect(filterLfoGain);
         filterLfo2.connect(filterLfoGain);
-        filterLfoGain.connect(lpf1.frequency);
-        filterLfoGain.connect(chordLpf.frequency);
+        driveSlowly(filterLfoGain, lpf1.frequency);
+        driveSlowly(filterLfoGain, chordLpf.frequency);
         filterLfo.start();
         filterLfo2.start();
 
@@ -2428,7 +2438,7 @@ video{max-width:100%;height:auto;}
           osc.type = cfg.type;
           osc.frequency.setValueAtTime(freq * (cfg.mult || 1), now);
           osc.detune.value = cfg.detune;
-          if (driftGain) driftGain.connect(osc.detune);
+          if (driftGain) driveSlowly(driftGain, osc.detune);
 
           const layerG = audio.createGain();
           layerG.gain.value = cfg.g;
@@ -3266,7 +3276,7 @@ video{max-width:100%;height:auto;}
           texLfoGain = audio.createGain();
           texLfoGain.gain.value = type === 'ocean' ? 380 : 280;
           texLfo.connect(texLfoGain);
-          texLfoGain.connect(tf.frequency);
+          driveSlowly(texLfoGain, tf.frequency);
           texLfo.start();
         }
 
