@@ -220,7 +220,6 @@ test('choosing a song never starts sound that was not started', async (t) => {
   const songs = [{ ...OLD[0], sound: { texMode: 'vinyl', texVol: 0.8 } }, OLD[1]];
   const page = await open(t, { saved: { setlist: songs, crossfadeSec: 2 } });
   const state = () => page.evaluate(() => [window.text('currentSongState'), window.text('liveKeyBadge'), window.text('fadeBtnLabel')]);
-  const running = () => page.evaluate(() => window.oscs.filter((o) => o.endAt === Infinity && o.born > 0.2).length);
   const quiet = async (what) => {
     await page.waitForTimeout(600);
     assert.ok(await page.evaluate(() => !window.meter || window.level() < -70), what);
@@ -250,12 +249,12 @@ test('choosing a song never starts sound that was not started', async (t) => {
   assert.deepEqual(await state(), ['Stopped', 'G', 'Drone In']);
   await quiet('after Stop All');
 
-  // With only a chord held, the chord fades and the drone stays off.
+  // With only a chord held, the new song's chord takes over and the drone stays off.
   await page.evaluate(() => window.tap('chordFadeBtn'));
   await page.waitForTimeout(300);
   await page.click('#nextSongBtn');
-  assert.deepEqual(await state(), ['Stopped', 'C', 'Drone In']);
-  assert.equal(await running(), 0);
+  assert.deepEqual(await state(), ['Changing', 'C', 'Drone In']);
+  assert.equal(await page.evaluate(() => window.text('chordFadeLabel')), 'Chord Out');
 });
 
 test('a song\'s texture waits for the drone, then plays', async (t) => {
@@ -273,7 +272,7 @@ test('drone volume starts at 25% and chords at 40%, but a saved chord volume is 
   assert.deepEqual(await vols(await open(t, { saved: { chordVol: 0.8 } })), ['25%', '0.25', '80%', '0.8']);
 });
 
-test('the crossfade overlaps both songs with no dip, fades a held chord, and ends on time', async (t) => {
+test('the crossfade overlaps both songs with no dip, carries a held chord on, and ends on time', async (t) => {
   const sound = { droneVoice: 'organ', chordVoice: 'gentle', modAmt: 0, droneAttack: 0.05 };
   const page = await open(t, { saved: { setlist: OLD.map((s) => ({ ...s, toneFreq: 1500, sound })), crossfadeSec: 4 } });
   await page.evaluate(() => { window.load(0); window.tap('fadeToggleBtn'); });
@@ -287,7 +286,7 @@ test('the crossfade overlaps both songs with no dip, fades a held chord, and end
     const now = window.meter.context.currentTime;
     return { fades: before.map((o) => o.endAt - now), chord: window.text('chordFadeLabel') };
   });
-  assert.equal(ends.chord, 'Chord In');
+  assert.equal(ends.chord, 'Chord Out');
   assert.ok(ends.fades.length && ends.fades.every((s) => s > 3.9 && s < 4.3), `old notes end after ${ends.fades.map((s) => s.toFixed(1))}`);
   const levels = [];
   for (let i = 0; i < 9; i++) {
@@ -295,6 +294,22 @@ test('the crossfade overlaps both songs with no dip, fades a held chord, and end
     levels.push(await page.evaluate(() => window.level()));
   }
   assert.ok(Math.min(...levels) > steady - 5, `steady ${steady.toFixed(1)}, crossfade ${levels.map((l) => l.toFixed(1))}`);
+});
+
+test('pressing Next again during a crossfade cuts the oldest song, so no more than two overlap', async (t) => {
+  const page = await open(t, { saved: { setlist: [...OLD, { ...OLD[0], title: 'Three' }], crossfadeSec: 8 } });
+  await page.evaluate(() => { window.load(0); window.tap('fadeToggleBtn'); });
+  await page.waitForTimeout(400); // the wobble oscillators, which never stop, are made in this time
+  await page.evaluate(() => { window.tap('fadeToggleBtn'); window.tap('fadeToggleBtn'); window.tap('chordFadeBtn'); });
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { window.first = window.oscs.filter((o) => o.endAt === Infinity && o.born > 0.2); window.tap('nextSongBtn'); });
+  await page.waitForTimeout(600);
+  const left = await page.evaluate(() => {
+    window.tap('nextSongBtn');
+    const now = window.meter.context.currentTime;
+    return window.first.map((o) => o.endAt - now);
+  });
+  assert.ok(left.length && Math.max(...left) < 0.4, `the first song runs ${Math.max(...left).toFixed(1)} s more`);
 });
 
 test('Stop All during a crossfade silences the old song too', async (t) => {

@@ -229,7 +229,7 @@ test('Lock stops editing but leaves Start, Tap and Restart working', async (t) =
   assert.match(await page.evaluate(() => text('loopPlayBtn')), /^Stop Loop/);
 });
 
-test('each song keeps its own loop and tempo, and a new song waits to be started', async (t) => {
+test('each song keeps its own loop and tempo, and a loaded song waits when nothing is playing', async (t) => {
   const page = await open(t, withLoop([step(0, 2), step(4, 2)], 90));
   const seen = await page.evaluate(() => {
     const load = (i) => document.querySelectorAll('.song-load')[i].click();
@@ -244,6 +244,7 @@ test('each song keeps its own loop and tempo, and a new song waits to be started
     out.back = [steps()[0], steps()[1], saved().loopBpm];
     tap('loopPlayBtn');
     out.playing = text('loopPlayBtn');
+    tap('stopAllBtn');
     load(n + 1);
     out.none = saved().chordLoop.length;
     load(n);
@@ -256,6 +257,67 @@ test('each song keeps its own loop and tempo, and a new song waits to be started
   assert.equal(seen.none, 0);
   assert.match(seen.waits, /^Start Loop/);
   assert.equal(seen.changed, 0);
+});
+
+const song = (title, rootIdx, chordLoop, loopBpm) => ({ title, rootIdx, scale: 'major', toneFreq: 1500, sound: { chordLoop, loopBpm } });
+const SONGS = [song('One', 0, [step(0, 4), step(4, 4)], 80), song('Two', 2, [step(0, 2), step(5, 2), step(3, 2)], 120), song('Three', 5, [], 72)];
+
+test('a playing loop carries on as the next song\'s loop, from its first chord and at its own tempo', async (t) => {
+  const page = await open(t, { saved: { setlist: SONGS, crossfadeSec: 2 } });
+  await page.evaluate(() => { tap('nextSongBtn'); tap('loopPlayBtn'); });
+  await page.waitForTimeout(700);
+  const at = await page.evaluate(() => { window.starts.length = 0; tap('nextSongBtn'); return window.audio.currentTime; });
+  assert.deepEqual(await page.evaluate(() => [text('loopPlayBtn').slice(0, 9), text('loopNow').slice(0, 8), text('fadeBtnLabel')]), ['Stop Loop', 'D2 › Bm7', 'Drone In']);
+  await waitForChords(page, 3);
+  const times = await page.evaluate(() => chordTimes());
+  close(times[0], at, 0.05, 'first chord');
+  close(times[2] - times[1], 1, 0.03, 'two beats at 120'); // the old song's tempo would give 1.5
+});
+
+test('the new loop fades in over the crossfade, while the old one fades out', async (t) => {
+  const page = await open(t, { saved: { setlist: SONGS, crossfadeSec: 4 } });
+  await page.evaluate(() => {
+    window.curves = []; // where each long volume curve ends: 1 is a song coming in, 0 one going out
+    const ramp = AudioParam.prototype.linearRampToValueAtTime;
+    AudioParam.prototype.linearRampToValueAtTime = function (v, at) { window.curves.push({ v, at }); return ramp.call(this, v, at); };
+    tap('nextSongBtn'); tap('loopPlayBtn');
+  });
+  await page.waitForTimeout(700);
+  const ends = await page.evaluate(() => {
+    window.curves.length = 0;
+    tap('nextSongBtn');
+    const last = window.curves.filter((c) => c.at > window.audio.currentTime + 3.9).map((c) => +c.v.toFixed(3));
+    return [last.filter((v) => v === 1).length, last.filter((v) => v === 0).length];
+  });
+  assert.deepEqual(ends, [2, 2]); // the chords and their shimmer, for each song
+});
+
+test('a playing loop becomes the held home chord in a song with no loop, and going back starts that song\'s loop', async (t) => {
+  const page = await open(t, { saved: { setlist: SONGS, crossfadeSec: 2 } });
+  const seen = await page.evaluate(() => {
+    document.querySelectorAll('.song-load')[1].click();
+    tap('loopPlayBtn');
+    tap('nextSongBtn');
+    const held = [text('chordFadeLabel'), text('nowPlayingLabel')];
+    tap('prevSongBtn');
+    return [...held, text('loopPlayBtn')];
+  });
+  assert.equal(seen[0], 'Chord Out');
+  assert.match(seen[1], /F2/);
+  assert.match(seen[2], /^Stop Loop/);
+});
+
+test('Next brings a fading song\'s chords back with the new song, early or late in the fade-out', async (t) => {
+  for (const wait of [500, 3500]) {
+    const page = await open(t, { saved: { setlist: SONGS, crossfadeSec: 2, fadeOutSec: 5 } });
+    await page.evaluate(() => { tap('nextSongBtn'); tap('loopPlayBtn'); });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => tap('fadeOutBtn'));
+    await page.waitForTimeout(wait);
+    await page.evaluate(() => tap('nextSongBtn'));
+    assert.equal(await page.evaluate(() => text('fadeOutBtn')), 'Fade Out');
+    assert.match(await page.evaluate(() => text('loopPlayBtn')), /^Stop Loop/, `after ${wait} ms`);
+  }
 });
 
 test('a song saved before loops existed does not show as changed', async (t) => {

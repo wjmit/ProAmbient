@@ -56,6 +56,12 @@ for (const width of [320, 390]) {
   });
 }
 
+test('the tabs run Mix, EQ, Songs, Loop, with songs before the loop as in the pinned rows', async (t) => {
+  const page = await open(t, 390);
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('[role=tab]')].map((b) => b.textContent.trim())), ['Mix', 'EQ', 'Songs', 'Loop']);
+  assert.ok(await page.evaluate(() => !!(document.getElementById('songBar').compareDocumentPosition(document.getElementById('loopBar')) & Node.DOCUMENT_POSITION_FOLLOWING)));
+});
+
 test('one section switches between Mix, EQ and Songs, opening on Mix', async (t) => {
   const page = await open(t, 755);
   const shown = () => page.evaluate((ids) => ids.filter((id) => document.getElementById(id).offsetParent), Object.values(TABS));

@@ -216,6 +216,74 @@
       background: currentColor;
       animation: pulse-ring 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
     }
+    /* Performance page */
+    .pf{position:fixed;inset:0;z-index:60;background:#050507;color:#f4f4f5;display:grid;gap:12px;padding:12px max(14px,calc(50vw - 560px)) 20px;grid-template-rows:auto minmax(0,1.25fr) minmax(92px,1fr) auto auto auto auto auto;grid-template-areas:"top" "now" "nav" "seq" "go" "bpm" "tone" "vol";user-select:none;-webkit-user-select:none;touch-action:manipulation;font-family:Inter,system-ui,sans-serif}
+    .pf[hidden],.pf [hidden]{display:none!important}
+    .pf button{font:inherit;color:inherit;border:1px solid #27272a;border-radius:18px;background:#101014;cursor:pointer;min-width:0;touch-action:manipulation}
+    .pf button:active{filter:brightness(1.35)}
+    .pf button:disabled{opacity:.4}
+    .pf-top{grid-area:top;display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .pf-state{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
+    .pf-state i{width:10px;height:10px;border-radius:9px;background:#52525b}.pf-state.on i{background:#34d399}
+    .pf-state small{font-size:12px;font-weight:500;color:#a1a1aa}
+    .pf-state small,.pf-exit{white-space:nowrap}
+    .pf .pf-exit{height:44px;padding:0 18px;border-radius:12px;font-size:14px;font-weight:600}
+    .pf{transition:background .4s}
+    .pf.on{background:#0b4a35}
+    .pf.on .pf-state{color:#fff}.pf.on .pf-state small{color:#c7e8da}
+    .pf.on .pf-now{border-color:#34d399}.pf.on .pf-nav button{background:#04211a;border-color:#2fbf8c}.pf.on .pf-nav button+button{background:#062e23;border-color:#34d399}.pf.on .pf-fader{border-color:#34d399}.pf.on .pf-vol div{background:#0d8f64}
+    .pf-exit{position:relative;overflow:hidden;-webkit-touch-callout:none}
+    .pf-exit span{position:relative}
+    .pf-exit::before{content:"";position:absolute;inset:0;background:#b45309;transform:scaleX(0);transform-origin:left}
+    .pf-exit.held::before{transform:scaleX(1);transition:transform .5s linear}
+    #performFadeBtn small{display:block;font-size:12px;font-weight:600}
+    #performFadeBtn b{display:block;font:800 20px/1.1 'JetBrains Mono',monospace}
+    .pf-beat{width:16px;height:16px;flex:none;border-radius:50%;background:#34d399;opacity:.16}
+    .pf-now{grid-area:now;border:1px solid #27272a;border-radius:18px;background:#0a0a0d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 14px;text-align:center;overflow:hidden}
+    .pf-now b{font:800 clamp(64px,22vmin,140px)/1 'JetBrains Mono',monospace;color:#34d399}
+    .pf-now span{font-size:clamp(24px,7vmin,48px);line-height:1.15;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .pf-nav{grid-area:nav;display:grid;grid-template-columns:1fr 1.35fr;gap:12px}
+    .pf .pf-nav button{background:#062a20;border-color:#0f6b4e;color:#6ee7b7;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:8px 16px;text-align:left;overflow:hidden}
+    .pf .pf-nav button+button{background:#0a4634;border-color:#12946a;text-align:right}
+    .pf-nav em{font-style:normal;font-size:clamp(20px,4vmin,30px);font-weight:700;color:#fff}
+    .pf-nav strong{font:700 clamp(18px,3.4vmin,26px) 'JetBrains Mono',monospace}
+    .pf-nav span{font-size:clamp(14px,2.4vmin,19px);font-weight:600;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .pf-go{grid-area:go;display:flex;gap:10px}
+    .pf .pf-go button{flex:1;height:60px;font-size:15px;font-weight:700;padding:0 4px;white-space:nowrap}
+    .pf .pf-go .hot{background:#10b981;border-color:#34d399;color:#09090b}
+    .pf .pf-go .warn{background:#f59e0b;border-color:#fbbf24;color:#09090b}
+    .pf-seq{grid-area:seq;display:flex;flex-wrap:wrap;justify-content:center;margin:0;padding:2px 0;list-style:none;pointer-events:none;font:500 15px/24px 'JetBrains Mono',monospace;letter-spacing:-.03em;color:#8b8b95}
+    .pf-seq li{display:flex;white-space:nowrap}
+    .pf-seq li:not(:last-child)::after{content:"›";margin:0 .55em;opacity:.6}
+    .pf-seq span{display:inline-block}
+    .pf-seq li.on span{color:#fff;font-weight:800;transform:scale(1.08)}
+    .pf.on .pf-seq{color:#93c2b1}
+    @media (min-width:700px) and (min-height:481px){.pf-seq{font-size:18px;line-height:28px}}
+    @media (max-width:359px){.pf-seq{font-size:13.5px;line-height:21px}}
+    .pf-bpm{grid-area:bpm;display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:10px}
+    .pf .pf-bpm button{height:60px;font-size:26px;font-weight:600;touch-action:manipulation}
+    .pf .pf-bpm #performTapBtn{font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;white-space:nowrap}
+    .pf-bpm b{font:700 19px 'JetBrains Mono',monospace;color:#34d399}
+    @media (min-width:700px) and (min-height:481px){.pf-now b{font-size:min(140px,12vh)}.pf-now span{font-size:min(48px,5vh)}.pf{grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1.25fr) minmax(92px,1fr) auto auto auto auto;grid-template-areas:"top top" "now now" "nav nav" "seq seq" "go bpm" "tone tone" "vol vol"}.pf:has(.pf-bpm[hidden]){grid-template-areas:"top top" "now now" "nav nav" "seq seq" "go go" "tone tone" "vol vol"}}
+    .pf-tone{grid-area:tone}.pf-vol{grid-area:vol}
+    .pf-fader p{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;margin:0;padding:0 18px;font-size:16px;font-weight:700;pointer-events:none;text-shadow:0 1px 3px #000,0 0 2px #000}
+    .pf-fader output{font:700 26px 'JetBrains Mono',monospace}
+    .pf-tone output{font-size:20px}
+    .pf-tone::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#52525b}
+    .pf .pf-tone div{background:#7c4a09;border:0;min-width:0}
+    .pf-tone::after{content:"";position:absolute;left:var(--at,50%);top:0;bottom:0;width:6px;margin-left:-3px;background:#fcd34d}
+    .pf-tone.pf-fader{height:54px}
+    .pf-go small{display:block;font-size:12px;font-weight:500;opacity:.8;overflow:hidden;text-overflow:ellipsis}
+    .pf-fader{position:relative;height:84px;border-radius:18px;background:#17171c;border:1px solid #3f3f46;overflow:hidden;touch-action:none;cursor:grab}
+    .pf-fader div{position:absolute;inset:0 auto 0 0;background:#0d6b4c;border-right:8px solid #f4f4f5;min-width:8px}
+    @media (max-height:480px) and (orientation:landscape){
+    .pf{grid-template-columns:1.2fr 1fr;grid-template-rows:auto auto minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,1.1fr);grid-template-areas:"top top" "now seq" "now go" "nav bpm" "nav tone" "nav vol";padding:8px 14px 12px;gap:8px}.pf .pf-bpm button{height:auto}
+    .pf-go{align-items:stretch}.pf .pf-go button{height:auto}.pf .pf-fader{height:auto}.pf-fader output{font-size:20px}.pf-now{padding:4px 10px}.pf-now b{font-size:38px}.pf-now span{-webkit-line-clamp:1}.pf-nav strong{display:none}}
+    .pf-open{height:36px;padding:0 11px;border-radius:8px;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.4);color:#6ee7b7;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+    @media (max-width:340px){.pf-go{gap:6px}.pf .pf-go button{font-size:13px;border-radius:14px}}
+    @media (max-width:359px){.pf-open{padding:0 6px;font-size:11px}#wakeLockBtn,#stageLockBtn{padding-left:7px;padding-right:7px}header{column-gap:4px}#appVersion{margin-left:0}}
+    @media (max-height:640px) and (orientation:portrait){.pf{gap:8px;padding-bottom:12px}.pf .pf-go button,.pf .pf-bpm button{height:50px}.pf-fader{height:58px}.pf-tone.pf-fader{height:40px}.pf-now{padding:4px 10px}.pf-now b{font-size:42px}.pf-now span,.pf-nav span{-webkit-line-clamp:1}.pf-nav{gap:8px}.pf .pf-nav button{padding:4px 12px;gap:1px}}
+    @media (max-width:379px){.pf .pf-bpm{grid-template-columns:1fr 2.3fr 1fr;gap:6px}.pf .pf-bpm #performTapBtn{gap:7px;padding:0 4px}.pf-bpm b{font-size:16px}.pf .pf-exit{padding:0 12px;font-size:13px}.pf-state{gap:6px}.pf-state small{font-size:11px}}
   </style>
   <!-- bundled styles: made by tools/bundle.mjs, do not edit -->
 <style>
@@ -316,6 +384,7 @@ video{max-width:100%;height:auto;}
 @media (min-width: 1280px){.container{max-width:1280px;}}
 @media (min-width: 1536px){.container{max-width:1536px;}}
 .pointer-events-none{pointer-events:none;}
+.visible{visibility:visible;}
 .fixed{position:fixed;}
 .absolute{position:absolute;}
 .relative{position:relative;}
@@ -554,11 +623,13 @@ video{max-width:100%;height:auto;}
 .shadow-sky-500\/50{--tw-shadow-color:rgb(14 165 233 / 0.5);--tw-shadow:var(--tw-shadow-colored);}
 .shadow-violet-500\/50{--tw-shadow-color:rgb(139 92 246 / 0.5);--tw-shadow:var(--tw-shadow-colored);}
 .outline{outline-style:solid;}
+.blur{--tw-blur:blur(8px);filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow);}
 .filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow);}
 .transition{transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms;}
 .transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms;}
 .transition-colors{transition-property:color, background-color, border-color, text-decoration-color, fill, stroke;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms;}
 .transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms;}
+.ease-out{transition-timing-function:cubic-bezier(0, 0, 0.2, 1);}
 .hover\:bg-amber-400:hover{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1));}
 .hover\:bg-emerald-400:hover{--tw-bg-opacity:1;background-color:rgb(52 211 153 / var(--tw-bg-opacity, 1));}
 .hover\:bg-emerald-500\/25:hover{background-color:rgb(16 185 129 / 0.25);}
@@ -636,7 +707,7 @@ video{max-width:100%;height:auto;}
           <i data-lucide="waves" class="w-5 h-5"></i>
         </div>
         <div>
-          <h1 class="text-sm sm:text-base font-semibold tracking-tight leading-tight text-white">Pro Live Pad <span id="appVersion" class="ml-1 font-mono text-[10px] font-medium text-zinc-400">v1.9.2</span></h1>
+          <h1 class="text-sm sm:text-base font-semibold tracking-tight leading-tight text-white">Pro Live Pad <span id="appVersion" class="ml-1 font-mono text-[10px] font-medium text-zinc-400">v1.10</span></h1>
           <div class="flex items-center gap-1.5 text-[11px] text-zinc-400">
             <span id="statusDot" class="relative w-2 h-2 rounded-full bg-zinc-600 inline-block"></span>
             <span id="statusText">Standby</span>
@@ -645,6 +716,7 @@ video{max-width:100%;height:auto;}
       </div>
 
       <div class="flex items-center gap-1.5">
+        <button id="performBtn" type="button" class="pf-open">Perform</button>
         <button id="wakeLockBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg text-[11px] font-medium bg-surface-900 hover:bg-surface-800 border border-zinc-800 text-zinc-400 transition-colors cursor-pointer" title="Keep screen awake">
           <i data-lucide="sun" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Awake</span>
@@ -972,12 +1044,12 @@ video{max-width:100%;height:auto;}
       </div>
     </section>
 
-    <!-- Section Tabs: Mix / EQ / Loop / Songs -->
+    <!-- Section Tabs: Mix / EQ / Songs / Loop -->
     <nav class="grid grid-cols-4 rounded-xl bg-surface-900 border border-zinc-800 p-1 gap-1" role="tablist">
       <button id="tabMixBtn" type="button" role="tab" aria-controls="mixPanel" aria-selected="true" class="py-2 rounded-lg text-xs sm:text-sm font-semibold bg-surface-800 text-white transition-colors cursor-pointer">Mix</button>
       <button id="tabEqBtn" type="button" role="tab" aria-controls="eqPanel" aria-selected="false" class="py-2 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">EQ</button>
-      <button id="tabLoopBtn" type="button" role="tab" aria-controls="loopPanel" aria-selected="false" class="py-2 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">Loop</button>
       <button id="tabSongsBtn" type="button" role="tab" aria-controls="songsPanel" aria-selected="false" class="py-2 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">Songs</button>
+      <button id="tabLoopBtn" type="button" role="tab" aria-controls="loopPanel" aria-selected="false" class="py-2 rounded-lg text-xs sm:text-sm font-medium text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">Loop</button>
     </nav>
 
     <!-- Lockable Main Workspace -->
@@ -1193,6 +1265,31 @@ video{max-width:100%;height:auto;}
     <p class="text-[11px] text-zinc-600 text-center pb-2">Tip: For live gigs, connect via cable/DI box instead of Bluetooth to avoid wireless latency.</p>
   </div>
 
+  <!-- Performance page: covers the app with only what is needed on stage -->
+  <section id="performPage" class="pf" hidden aria-label="Perform">
+    <div class="pf-top">
+      <div id="performStatus" class="pf-state"><i></i><span id="performState"></span><small id="performAwake" hidden>Screen stays on</small></div>
+      <button id="performExitBtn" type="button" class="pf-exit"><span>Hold to Exit</span></button>
+    </div>
+    <div class="pf-now"><b id="performKey"></b><span id="performSong"></span></div>
+    <div id="performNav" class="pf-nav">
+      <button id="performBackBtn" type="button"><em>‹ Back</em><strong></strong><span></span></button>
+      <button id="performNextBtn" type="button"><em>Next ›</em><strong></strong><span></span></button>
+    </div>
+    <ol id="performSeq" class="pf-seq" aria-label="Chord loop"></ol>
+    <div class="pf-go">
+      <button id="performDroneBtn" type="button"></button>
+      <button id="performChordBtn" type="button"></button>
+      <button id="performFadeBtn" type="button"></button>
+    </div>
+    <div id="performTempo" class="pf-bpm">
+      <button id="performSlowerBtn" type="button" aria-label="Slower">−</button>
+      <button id="performTapBtn" type="button"><i id="performBeat" class="pf-beat"></i>Tap<b></b></button>
+      <button id="performFasterBtn" type="button" aria-label="Faster">+</button>
+    </div>
+    <div id="performTone" class="pf-fader pf-tone" role="slider" aria-label="Tone" aria-valuemin="-10" aria-valuemax="10" tabindex="0"><div></div><p>Tone<output id="performToneVal"></output></p></div>
+    <div id="performVol" class="pf-fader pf-vol" role="slider" aria-label="Overall Volume" aria-valuemin="0" aria-valuemax="100" tabindex="0"><div></div><p>Overall Volume<output id="performVolVal"></output></p></div>
+  </section>
   </div>
 
   <script>
@@ -1477,6 +1574,30 @@ video{max-width:100%;height:auto;}
       const tapTempoBtn = document.getElementById('tapTempoBtn');
       const tapTempoLabel = document.getElementById('tapTempoLabel');
       const loopRestartBtn = document.getElementById('loopRestartBtn');
+      const performBtn = document.getElementById('performBtn');
+      const performPage = document.getElementById('performPage');
+      const performStatus = document.getElementById('performStatus');
+      const performState = document.getElementById('performState');
+      const performAwake = document.getElementById('performAwake');
+      const performExitBtn = document.getElementById('performExitBtn');
+      const performKey = document.getElementById('performKey');
+      const performSong = document.getElementById('performSong');
+      const performNav = document.getElementById('performNav');
+      const performBackBtn = document.getElementById('performBackBtn');
+      const performNextBtn = document.getElementById('performNextBtn');
+      const performSeq = document.getElementById('performSeq');
+      const performDroneBtn = document.getElementById('performDroneBtn');
+      const performChordBtn = document.getElementById('performChordBtn');
+      const performFadeBtn = document.getElementById('performFadeBtn');
+      const performTempo = document.getElementById('performTempo');
+      const performSlowerBtn = document.getElementById('performSlowerBtn');
+      const performTapBtn = document.getElementById('performTapBtn');
+      const performBeat = document.getElementById('performBeat');
+      const performFasterBtn = document.getElementById('performFasterBtn');
+      const performTone = document.getElementById('performTone');
+      const performToneVal = document.getElementById('performToneVal');
+      const performVol = document.getElementById('performVol');
+      const performVolVal = document.getElementById('performVolVal');
       const tabLoopBtn = document.getElementById('tabLoopBtn');
       const loopLength = document.getElementById('loopLength');
       const loopBpmInput = document.getElementById('loopBpmInput');
@@ -1521,6 +1642,8 @@ video{max-width:100%;height:auto;}
       let toneFreq = 1350;
       let chordVol = 0.40;
       let chordToneFreq = 1800;
+      let toneShift = 0; // the performance page's Tone: -10 to 10, away from the two tones below
+      let toneHome = null; // [drone, chord] in Hz
       const HC_MIN = 1000;
       const HC_MAX = 18000;
       let lowCutFreq = 95;
@@ -2700,7 +2823,7 @@ video{max-width:100%;height:auto;}
 
       // Each looped chord has its own outputs, so its release can be booked ahead too.
       function soundStep(step, at, rise) {
-        const outs = [chordBus, chordShimmerBus].map((bus) => {
+        const outs = loopRun.dest.map((bus) => {
           const out = ctx.createGain();
           out.connect(bus);
           return out;
@@ -2774,13 +2897,31 @@ video{max-width:100%;height:auto;}
         else showBeat();
       }
 
+      // Each run of the loop has its own way out, so all its chords can fade in or out together.
+      const loopOutputs = (fadeIn) => [chordBus, chordShimmerBus].map((bus) => {
+        const out = ctx.createGain();
+        if (fadeIn) crossfadeRamp(out.gain, 0, 1, ctx.currentTime, fadeIn);
+        out.connect(bus);
+        return out;
+      });
+
+      function fadeLoopOut(run, voices, sec) {
+        const now = ctx.currentTime;
+        run.dest.forEach(({ gain }) => {
+          const level = gain.value;
+          gain.cancelScheduledValues(now);
+          crossfadeRamp(gain, level, 0, now, sec);
+        });
+        voices.forEach((group) => group.oscList.forEach((o) => o.stop(now + sec + 0.1)));
+      }
+
       // Also restarts from the first chord.
-      function startLoop() {
+      function startLoop(fadeIn = 0) {
         if (!chordLoop.length || !ensureAudio()) return;
         endLoop();
         startChords();
         activePadIdx = -1;
-        loopRun = { time: ctx.currentTime, beat: 0, cur: { i: 0, beat: 0, step: chordLoop[0] }, next: null, outs: null };
+        loopRun = { time: ctx.currentTime, beat: 0, cur: { i: 0, beat: 0, step: chordLoop[0] }, next: null, outs: null, dest: loopOutputs(fadeIn) };
         soundStepNow(chordLoop[0]);
         loopRun.timer = setInterval(runLoop, 40);
         showLoop();
@@ -2910,6 +3051,7 @@ video{max-width:100%;height:auto;}
       }
 
       function showTempo() {
+        renderPerform();
         const counting = taps.length > 0 && taps.length < 4;
         tapTempoLabel.textContent = counting ? `${taps.length} of 4` : `${loopBpm} BPM`;
       }
@@ -2921,6 +3063,7 @@ video{max-width:100%;height:auto;}
         const shown = `${cur.beat}:${beat}:${cur.step.beats}`;
         if (loopRun.shown === shown) return;
         loopRun.shown = shown;
+        flashBeat(`${cur.beat}:${beat}`);
         document.getElementById('loopBeat').textContent = `Beat ${beat} of ${cur.step.beats}`;
         const progress = loopStepsEl.querySelector('.loop-progress');
         if (progress) progress.style.width = `${(beat / cur.step.beats) * 100}%`;
@@ -3005,10 +3148,11 @@ video{max-width:100%;height:auto;}
 
       onPress(loopPlayBtn, () => (loopRun ? pressStop() : startLoop()));
       onPress(tapTempoBtn, tapTempo);
-      onPress(loopRestartBtn, startLoop);
+      onPress(loopRestartBtn, () => startLoop());
       bpmDownBtn.addEventListener('click', () => setLoopBpm(loopBpm - 1));
       bpmUpBtn.addEventListener('click', () => setLoopBpm(loopBpm + 1));
       loopToneSlider.addEventListener('input', () => {
+        toneShift = 0;
         chordToneFreq = toneSliderToFreq(+loopToneSlider.value);
         if (chordLpf) chordLpf.frequency.setTargetAtTime(chordToneFreq, ctx.currentTime, 0.03);
         syncXyUI();
@@ -3432,6 +3576,7 @@ video{max-width:100%;height:auto;}
       }
 
       function updateFadeOutButton() {
+        renderPerform();
         const base = 'flex-1 min-w-0 h-[38px] px-0.5 rounded-xl text-xs font-semibold border tabular-nums whitespace-nowrap transition-colors';
         if (fadeOutRun) {
           const left = Math.max(1, Math.ceil(fadeOutRun.start + fadeOutRun.seconds - ctx.currentTime));
@@ -3656,6 +3801,7 @@ video{max-width:100%;height:auto;}
       function saveIntoSong(song) {
         Object.assign(song, { rootIdx, scale, toneFreq, sound: currentSound() });
         if (texMode === 'off') song.sound.texMode = stoppedTexture;
+        toneShift = 0;
         saveState();
         renderSetlist();
       }
@@ -3766,6 +3912,7 @@ video{max-width:100%;height:auto;}
       const songIdxAfter = () => (activeSongIdx + 1) % setlist.length;
 
       function updateSongBar() {
+        renderPerform();
         songBar.classList.toggle('hidden', !setlist.length);
         if (!setlist.length) return;
         const song = setlist[activeSongIdx];
@@ -3842,23 +3989,37 @@ video{max-width:100%;height:auto;}
         leavingVoices = [];
       }
 
-      // Only a drone that is already playing carries on into the new song. Otherwise the song is
-      // loaded silently, ready to start.
+      // The new song's chords take over from the old song's: its loop, or its home chord if it has none.
+      function carryChordsOn(sec) {
+        if (chordLoop.length) return startLoop(sec);
+        if (!sec) return playChord(0);
+        const { midis } = getChords()[0];
+        const perVoice = 0.21 / Math.sqrt(midis.length);
+        activeChordVoices = midis.flatMap((m) => spawnStereoVoice(m, chordBus, perVoice, sec, true, chordVoice, chordShimmerBus, true));
+        activePadIdx = lastPadIdx = 0;
+      }
+
+      // What is playing carries on into the new song: drone to drone, chords to chords. If nothing is
+      // playing, the song is loaded silently, ready to start.
       function loadSong(idx) {
         const song = setlist[idx];
         if (!song) return;
         const droneWasOn = dronePlaying;
+        const oldLoop = loopRun;
+        const chordsWereOn = oldLoop ? !oldLoop.ending : activePadIdx >= 0;
         if (fadeOutRun) {
           // Bringing the level back would also bring back the old song, so once it is mostly gone, stop it.
           if (fadeOutLevel((ctx.currentTime - fadeOutRun.start) / fadeOutRun.seconds) < 0.5) hardStop();
           else endFadeOut(0, crossfadeSec);
         }
         letGo(false);
-        endLoop(); // its last chord fades with the song; the new loop waits to be started
+        endLoop(); // its chord stops changing and fades with the song, so two tempos never clash
         loopSel = -1;
         const sec = isPlaying ? crossfadeSec : 0;
         const textureBefore = texMode;
         activeSongIdx = idx;
+        if (toneShift) [toneFreq, chordToneFreq] = toneHome; // older songs keep the chord tone, so don't pass a shifted one on
+        toneShift = 0;
         rootIdx = song.rootIdx;
         scale = song.scale;
         toneFreq = song.toneFreq;
@@ -3866,13 +4027,17 @@ video{max-width:100%;height:auto;}
         if (song.sound) applySound(song.sound);
 
         if (sec) {
-          fadeOutVoices(activeChordVoices, sec, true);
+          fadeOutVoices(leavingVoices, 0.15); // never more than two songs at once
+          leavingVoices = [];
+          if (oldLoop) fadeLoopOut(oldLoop, activeChordVoices, sec);
+          else fadeOutVoices(activeChordVoices, sec, true);
           leavingVoices.push(...activeChordVoices);
           activeChordVoices = [];
           activePadIdx = -1;
           glideSound(sec);
           if (droneWasOn) triggerDrone(sec);
-          else isPlaying = false;
+          if (chordsWereOn) carryChordsOn(sec);
+          isPlaying = droneWasOn || chordsWereOn;
           clearTimeout(crossfadeTimer);
           crossfadeTimer = setTimeout(() => {
             endCrossfade();
@@ -3880,7 +4045,9 @@ video{max-width:100%;height:auto;}
           }, sec * 1000);
         } else {
           glideSound(0);
-          if (droneWasOn) toggleFade(); // a fade-out had nearly ended, so start afresh
+          // A fade-out had nearly ended, so start afresh.
+          if (droneWasOn) toggleFade();
+          if (chordsWereOn) carryChordsOn(0);
         }
         if (song.sound && (dronePlaying || texGain)) crossfadeTexture(textureBefore, Math.max(0.3, sec));
 
@@ -3894,6 +4061,187 @@ video{max-width:100%;height:auto;}
         updateFadeButton();
         updateStatusUI();
       }
+
+      // ==================== PERFORMANCE PAGE ====================
+      const TONE_STEP = 35; // of the 1000 on a tone slider
+
+      function renderPerform() {
+        if (performPage.hidden) return;
+        const set = (el, value) => { if (el.textContent !== value) el.textContent = value; };
+        const twoLines = (el, tag, top, small) => {
+          const now = `${top}|${small}`;
+          if (el.dataset.now === now) return;
+          el.dataset.now = now;
+          el.innerHTML = `<${tag}></${tag}><small></small>`;
+          el.firstChild.textContent = top;
+          el.lastChild.textContent = small;
+        };
+
+        const on = isPlaying || !!texSource;
+        performPage.classList.toggle('on', on);
+        performStatus.classList.toggle('on', on);
+        set(performState, !on ? 'Stopped' : crossfadeTimer ? 'Changing' : 'Playing');
+
+        const song = setlist[activeSongIdx];
+        set(performKey, songKey({ rootIdx, scale }));
+        set(performSong, song ? song.title : 'No song');
+        performNav.hidden = !setlist.length;
+        if (setlist.length) [[performBackBtn, songIdxBefore()], [performNextBtn, songIdxAfter()]].forEach(([btn, idx]) => {
+          set(btn.children[1], songKey(setlist[idx]));
+          set(btn.children[2], setlist[idx].title);
+        });
+
+        const count = chordLoop.length;
+        performSeq.hidden = performTempo.hidden = !count;
+        const names = chordLoop.map((s) => stepChord(s).name);
+        if (performSeq.dataset.now !== names.join()) {
+          performSeq.dataset.now = names.join();
+          performSeq.replaceChildren(...names.map((name) => {
+            const li = document.createElement('li');
+            li.appendChild(document.createElement('span')).textContent = name;
+            return li;
+          }));
+        }
+        const playing = loopRun ? chordLoop.indexOf(boxOf(loopRun.cur)) : -1;
+        [...performSeq.children].forEach((li, i) => li.classList.toggle('on', i === playing));
+        const counting = taps.length > 0 && taps.length < 4;
+        set(performTapBtn.lastChild, counting ? `${taps.length} of 4` : `${loopBpm} BPM`);
+
+        twoLines(performDroneBtn, 'span', dronePlaying ? 'Drone Out' : 'Drone In', dronePlaying ? 'Drone on' : 'Drone off');
+        performDroneBtn.classList.toggle('hot', !dronePlaying);
+        const held = getChords()[activePadIdx];
+        twoLines(performChordBtn, 'span', loopRun || held ? 'Chord Out' : 'Chord In', loopRun ? (loopRun.ending ? 'Ending' : 'Loop playing')
+          : held ? `Holding ${held.name}` : count ? `Loop, ${count} chord${count > 1 ? 's' : ''}` : `Holds ${getChords()[0].name}`);
+        performChordBtn.classList.toggle('hot', !loopRun && !held);
+
+        performFadeBtn.disabled = !on;
+        performFadeBtn.classList.toggle('warn', !!fadeOutRun);
+        if (fadeOutRun) {
+          const left = Math.ceil(fadeOutRun.start + fadeOutRun.seconds - ctx.currentTime);
+          twoLines(performFadeBtn, 'b', `${Math.max(1, Math.min(fadeOutRun.seconds, left))} s`, 'Cancel Fade');
+        } else {
+          performFadeBtn.dataset.now = '';
+          set(performFadeBtn, 'Fade Out');
+        }
+
+        performTone.style.setProperty('--at', `${50 + toneShift * 5}%`);
+        performTone.firstChild.style.left = `${50 + Math.min(0, toneShift) * 5}%`;
+        performTone.firstChild.style.width = `${Math.abs(toneShift) * 5}%`;
+        performTone.setAttribute('aria-valuenow', toneShift);
+        set(performToneVal, !toneShift ? 'As set' : toneShift > 0 ? `+${toneShift}` : `−${-toneShift}`);
+        const percent = Math.round(overallVol * 100);
+        performVol.firstChild.style.width = `${percent}%`;
+        performVol.setAttribute('aria-valuenow', percent);
+        set(performVolVal, `${percent}%`);
+      }
+
+      function flashBeat(beat) {
+        if (loopRun.flashed === beat) return; // redrawn, not a new beat
+        loopRun.flashed = beat;
+        if (performPage.hidden) return;
+        performBeat.animate([{ opacity: 1, transform: 'scale(1.25)' }, { opacity: 0.16, transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
+      }
+
+      // Moves the drone and chord tones together, keeping the difference between them.
+      function shiftTone(to) {
+        if (!toneShift) toneHome = [toneFreq, chordToneFreq];
+        toneShift = Math.max(-10, Math.min(10, Math.round(to))) || 0;
+        [toneFreq, chordToneFreq] = toneHome.map((hz) => (toneShift ? toneSliderToFreq(freqToToneSlider(hz) + toneShift * TONE_STEP) : hz));
+        if (ctx) [[lpf1, toneFreq], [lpf2, toneFreq * 1.12], [chordLpf, chordToneFreq]].forEach(([node, hz]) => node.frequency.setTargetAtTime(hz, ctx.currentTime, 0.05));
+        syncXyUI();
+      }
+
+      // The browser lets go of the screen when the app is out of sight, so ask again on the way back.
+      let performScreen = null;
+      async function keepScreenOn() {
+        if (performPage.hidden || performScreen || document.visibilityState !== 'visible' || !('wakeLock' in navigator)) return;
+        try {
+          const screen = await navigator.wakeLock.request('screen');
+          if (performPage.hidden || performScreen) return await screen.release();
+          performScreen = screen;
+          performAwake.hidden = false;
+          screen.addEventListener('release', () => {
+            performScreen = null;
+            performAwake.hidden = true;
+          });
+        } catch (e) {}
+      }
+      document.addEventListener('visibilitychange', keepScreenOn);
+
+      const appPage = document.querySelector('.page');
+      function showPerform(open) {
+        performPage.hidden = !open;
+        appPage.inert = open;
+        document.documentElement.style.overflow = open ? 'hidden' : '';
+        if (open) keepScreenOn();
+        else if (performScreen) performScreen.release();
+        renderPerform();
+      }
+      performBtn.addEventListener('click', () => showPerform(true));
+
+      // Leaving needs half a second of holding, so a stray touch can't close the page.
+      let exitTimer = null;
+      const holdExit = () => {
+        if (exitTimer) return;
+        performExitBtn.classList.add('held');
+        exitTimer = setTimeout(() => {
+          letExitGo();
+          showPerform(false);
+        }, 500);
+      };
+      const letExitGo = () => {
+        clearTimeout(exitTimer);
+        exitTimer = null;
+        performExitBtn.classList.remove('held');
+      };
+      performExitBtn.addEventListener('pointerdown', holdExit);
+      ['pointerup', 'pointerleave', 'pointercancel', 'blur', 'keyup'].forEach((type) => performExitBtn.addEventListener(type, letExitGo));
+      performExitBtn.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        holdExit();
+      });
+      performExitBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      performBackBtn.addEventListener('click', () => loadSong(songIdxBefore()));
+      performNextBtn.addEventListener('click', () => loadSong(songIdxAfter()));
+      performDroneBtn.addEventListener('click', toggleFade);
+      performChordBtn.addEventListener('click', () => {
+        if (loopRun) pressStop();
+        else if (activePadIdx >= 0) stopChord();
+        else if (chordLoop.length) startLoop();
+        else playChord(0);
+      });
+      performFadeBtn.addEventListener('click', () => fadeOutBtn.click());
+      performSlowerBtn.addEventListener('click', () => setLoopBpm(loopBpm - 1));
+      performFasterBtn.addEventListener('click', () => setLoopBpm(loopBpm + 1));
+      onPress(performTapBtn, tapTempo);
+
+      // Dragging moves the level from where it is, so touching the wrong spot can't make it jump.
+      function bindPerformFader(el, range, step, get, move, done = () => {}) {
+        let from = null;
+        el.addEventListener('pointerdown', (e) => {
+          el.setPointerCapture(e.pointerId);
+          from = { x: e.clientX, value: get() };
+        });
+        el.addEventListener('pointermove', (e) => { if (from) move(from.value + (range * (e.clientX - from.x)) / el.clientWidth); });
+        ['pointerup', 'pointercancel'].forEach((type) => el.addEventListener(type, () => {
+          from = null;
+          done();
+        }));
+        el.addEventListener('keydown', (e) => {
+          const way = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+          if (!way) return;
+          e.preventDefault();
+          move(get() + way * step);
+          done();
+        });
+      }
+      bindPerformFader(performVol, 1, 0.02, () => overallVol, (value) => {
+        overallVolSlider.value = String(Math.max(0, Math.min(1, value)));
+        overallVolSlider.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      bindPerformFader(performTone, 20, 1, () => toneShift, shiftTone, saveState);
 
       // ==================== EVENTS ====================
       function setActiveTab(active) {
@@ -3947,6 +4295,7 @@ video{max-width:100%;height:auto;}
       overallVolSlider.addEventListener('input', () => {
         overallVol = parseFloat(overallVolSlider.value);
         overallVolVal.textContent = `${Math.round(overallVol * 100)}%`;
+        renderPerform();
         if (overallGain && ctx) overallGain.gain.setTargetAtTime(overallVol, ctx.currentTime, 0.04);
       });
       fadeOutBtn.addEventListener('click', () => {
@@ -4263,6 +4612,7 @@ video{max-width:100%;height:auto;}
       }
 
       function syncXyUI() {
+        renderPerform();
         const dx = Math.max(0, Math.min(100, freqToToneSlider(toneFreq) / 10));
         const dy = Math.max(0, Math.min(100, 100 - ((droneResQ - Q_MIN) / (Q_MAX - Q_MIN)) * 100));
         droneXyV.style.left = `${dx}%`;
@@ -4326,6 +4676,7 @@ video{max-width:100%;height:auto;}
           const freq = toneSliderToFreq(nx * 1000);
           const q = Math.round((Q_MIN + ny * (Q_MAX - Q_MIN)) * 10) / 10;
 
+          toneShift = 0;
           if (isDrone) {
             toneFreq = freq;
             droneResQ = q;
